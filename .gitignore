@@ -1,0 +1,26 @@
+# Secrets and per-deployment values. Never commit these.
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
+.env
+.env.*
+!.env.example
+.research.env
+*.pem
+*.key
+
+# Wrangler: local state and the config built from template + .dev.vars
+.wrangler/
+wrangler.built.jsonc
+.deploy/
+
+# Dependencies and build output
+node_modules/
+dist/
+coverage/
+
+# Logs and OS / editor noise
+*.log
+.DS_Store
+.vscode/
+.idea/
