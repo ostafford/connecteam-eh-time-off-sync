@@ -30,3 +30,13 @@ _Avoid_: entitlement, accrual (an accrual is one addition to a balance, not the 
 **Mirrored balance**:
 The copy of a Leave balance shown on the employee's Connecteam time-off policy. Never the source of truth; the sync overwrites it from EH.
 _Avoid_: CT balance (as if it were authoritative)
+
+### People
+
+**Payroll ID**:
+The cross-system match key: EH Payroll's `externalId` on an employee. It's the person's CT User ID, unless the client keeps EH's existing External IDs in a Connecteam field, in which case it's that field's value. It's the same key `eh-payroll-sync` uses. It's the only way the sync matches a Connecteam user to an EH employee (ADR-0002).
+_Avoid_: EH Employee ID (EH's internal number, never the match key), email match
+
+**Unmatched employee**:
+A Connecteam user whose Payroll ID finds no EH employee, or finds more than one. Nothing is synced for them in either direction until an admin fixes the External ID in EH.
+_Avoid_: unknown user, orphan
