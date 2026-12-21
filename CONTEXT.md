@@ -20,7 +20,7 @@ An employee's request for time off, made and decided in Connecteam ("time-off re
 _Avoid_: time-off request (except when quoting Connecteam), leave application
 
 **EH leave record**:
-The leave request in EH Payroll that the sync creates from an approved Leave request. This is what a pay run pays.
+The leave request in EH Payroll that the sync creates, already approved, from an approved Leave request that passed its Hours check (ADR-0005). This is what a pay run pays.
 _Avoid_: EH leave request (ambiguous with the Connecteam one), leave entry
 
 **Leave balance**:
