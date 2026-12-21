@@ -55,6 +55,14 @@ _Avoid_: validation, reconciliation (that's a different, later comparison)
 An approved Leave request the sync has deliberately not sent to EH, because its Hours check failed or EH gave no hours for it. It waits for an admin, who sees both figures. Distinct from eh-payroll-sync's Held employee.
 _Avoid_: failed leave, stuck request
 
+**Synced leave**:
+A Leave request that has an EH leave record, together with the details last sent for it (dates, times, hours, leave type). It's what the sync compares Connecteam against to notice an edit, a rejection or a cancellation (ADR-0009).
+_Avoid_: ledger entry, mapping
+
+**Pay correction alert**:
+The message to the payroll admin when Synced leave changes in Connecteam after EH has paid any of it. The sync changes nothing in EH; the alert names the employee, the dates, the hours paid and the hours that should have been paid.
+_Avoid_: Held leave (that's leave never sent), System alert
+
 ### People
 
 **Payroll ID**:
