@@ -55,6 +55,10 @@ _Avoid_: validation, reconciliation (that's a different, later comparison)
 An approved Leave request the sync has deliberately not sent to EH, because its Hours check failed or EH gave no hours for it. It waits for an admin, who sees both figures. Distinct from eh-payroll-sync's Held employee.
 _Avoid_: failed leave, stuck request
 
+**Reconciliation poll**:
+The scheduled listing of every Connecteam Leave request (all statuses) in a rolling window, compared with Synced leave to find new approvals, edits and cancellations. It's the path that's guaranteed to see every change. A Connecteam approval webhook only makes it look sooner, for one employee (ADR-0010).
+_Avoid_: sync job, cron
+
 **Synced leave**:
 A Leave request that has an EH leave record, together with the details last sent for it (dates, times, hours, leave type). It's what the sync compares Connecteam against to notice an edit, a rejection or a cancellation (ADR-0009).
 _Avoid_: ledger entry, mapping
