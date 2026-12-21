@@ -35,6 +35,10 @@ _Avoid_: CT balance (as if it were authoritative)
 Approved leave not yet paid out of the Leave balance. That's approved EH leave records not yet fully paid in a pay run, plus approved Leave requests not yet in EH (Held leave or in flight).
 _Avoid_: pending leave (in Connecteam "pending" means not yet approved), booked leave
 
+**Balance sync**:
+Recalculating an employee's Mirrored balances and writing them to Connecteam. Runs for one employee when EH finalises a pay run that includes them or when the sync creates an EH leave record for them, and for everyone once a day (ADR-0007).
+_Avoid_: balance push, refresh
+
 **Leave type mapping**:
 The per-client, one-to-one pairing of a Connecteam time-off policy type with an EH leave category (ADR-0003). Only mapped pairs are synced in either direction.
 _Avoid_: policy mapping, category map
