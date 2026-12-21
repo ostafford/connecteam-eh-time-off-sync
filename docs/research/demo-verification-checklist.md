@@ -17,3 +17,4 @@ Facts the design rests on that the docs don't settle. Each one must be proven in
 - [ ] **E3 (ADR-0005)** Does `automaticallyApprove: true` come back `Approved`? Is the request picked up by the next draft pay run on its own? What happens when it would take the balance negative? Does a `notes` marker such as `CT:req-abc123` come back intact from `GET .../employee/{id}/leaverequest` (ADR-0011)?
 - [ ] **E4 (ADR-0007)** The webhook filter name for pay run finalised, and how deliveries are signed.
 - [ ] **E5** Leave already in a finalised pay run: what do `PUT`, `DELETE` and `decline` on that leave request return?
+- [ ] **E6 (ADR-0016)** In the EH user-permissions screen: can a dedicated integration user be limited to reading employees, reading and writing leave, reading pay runs and registering webhooks, and does its API key then refuse anything else?
