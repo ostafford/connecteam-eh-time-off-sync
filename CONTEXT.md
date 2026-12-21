@@ -83,6 +83,14 @@ _Avoid_: admin alert
 A message to the client's admin about something they can fix: Held leave, Unmapped leave, an Unmatched employee, a Pay correction alert, or a create whose outcome is unknown. Sent to a Connecteam chat channel, or by email where the client can't use Connecteam's chat API (ADR-0013).
 _Avoid_: notification, System alert
 
+**Go-live snapshot**:
+The record, taken once at setup, of every Leave request already in Connecteam. Nothing in it is sent to EH automatically. Only Leave requests not in it are synced as new (ADR-0017). Distinct from eh-payroll-sync's Baseline.
+_Avoid_: baseline (eh-payroll-sync uses it for something else), cutover list
+
+**Pre-existing leave**:
+An approved Leave request in the Go-live snapshot. In the leave link stage, the admin marks each one "already in EH" (linked to its EH record, then tracked as Synced leave), "send to EH" (synced as new), or "ignore". An exact single match in EH is offered as a suggestion only.
+_Avoid_: legacy leave, old leave
+
 ### People
 
 **Payroll ID**:
