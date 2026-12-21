@@ -75,6 +75,14 @@ _Avoid_: external ID (EH leave requests have none)
 The message to the payroll admin when Synced leave changes in Connecteam after EH has paid any of it. The sync changes nothing in EH; the alert names the employee, the dates, the hours paid and the hours that should have been paid.
 _Avoid_: Held leave (that's leave never sent), System alert
 
+**System alert**:
+A message to the integrator, never the client's admin, about a failure nobody at the client can fix: EH or Connecteam unreachable, a rejected API key, a bug, repeated failures. Always sent by email (ADR-0013).
+_Avoid_: admin alert
+
+**Admin alert**:
+A message to the client's admin about something they can fix: Held leave, Unmapped leave, an Unmatched employee, a Pay correction alert, or a create whose outcome is unknown. Sent to a Connecteam chat channel, or by email where the client can't use Connecteam's chat API (ADR-0013).
+_Avoid_: notification, System alert
+
 ### People
 
 **Payroll ID**:
