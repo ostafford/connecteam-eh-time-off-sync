@@ -63,6 +63,14 @@ _Avoid_: sync job, cron
 A Leave request that has an EH leave record, together with the details last sent for it (dates, times, hours, leave type). It's what the sync compares Connecteam against to notice an edit, a rejection or a cancellation (ADR-0009).
 _Avoid_: ledger entry, mapping
 
+**Claim**:
+The sync's record, written before EH is called, that one Leave request is being sent to EH. Keyed uniquely by the Connecteam request ID, so only one path can send it. A Claim with no EH leave record ID means the outcome is unknown, never "not sent" (ADR-0011).
+_Avoid_: lock, reservation
+
+**EH marker**:
+The text `CT:<Connecteam request ID>` that the sync writes into an EH leave record's notes, so it can find a record whose create response was lost. A safety net, not the main key, because an admin can edit notes.
+_Avoid_: external ID (EH leave requests have none)
+
 **Pay correction alert**:
 The message to the payroll admin when Synced leave changes in Connecteam after EH has paid any of it. The sync changes nothing in EH; the alert names the employee, the dates, the hours paid and the hours that should have been paid.
 _Avoid_: Held leave (that's leave never sent), System alert
