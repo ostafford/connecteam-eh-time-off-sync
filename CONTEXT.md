@@ -1,0 +1,32 @@
+# connecteam-eh-time-off-sync
+
+Keeps leave consistent between Connecteam and Employment Hero Payroll. Employees request leave and managers approve it in Connecteam; EH holds the balances and pays the leave. It is the second Connecteam ↔ EH integration, after `eh-payroll-sync`, and shares that project's vocabulary wherever the two overlap.
+
+## Language
+
+### Systems and ownership
+
+**EH** / **Employment Hero Payroll**:
+The payroll system of record for leave: it accrues balances and pays leave in pay runs. Specifically the Employment Hero Payroll product (formerly KeyPay), AU region, identified by `businessId` (ADR-0001).
+_Avoid_: "Employment Hero" unqualified, EH HR platform, KeyPay (legacy name)
+
+**Connecteam** / **CT**:
+Where employees request leave and managers approve or deny it. Holds a mirror of each employee's EH balances so people can see what they have before they request.
+
+### Leave
+
+**Leave request**:
+An employee's request for time off, made and decided in Connecteam ("time-off request" in Connecteam's UI and API). Its life in Connecteam is pending → approved or denied.
+_Avoid_: time-off request (except when quoting Connecteam), leave application
+
+**EH leave record**:
+The leave request in EH Payroll that the sync creates from an approved Leave request. This is what a pay run pays.
+_Avoid_: EH leave request (ambiguous with the Connecteam one), leave entry
+
+**Leave balance**:
+How much of one leave type an employee has, as EH holds it. The single source of truth for entitlement.
+_Avoid_: entitlement, accrual (an accrual is one addition to a balance, not the balance)
+
+**Mirrored balance**:
+The copy of a Leave balance shown on the employee's Connecteam time-off policy. Never the source of truth; the sync overwrites it from EH.
+_Avoid_: CT balance (as if it were authoritative)
