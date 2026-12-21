@@ -52,7 +52,7 @@ The comparison made before an EH leave record is created: EH's own hours for the
 _Avoid_: validation, reconciliation (that's a different, later comparison)
 
 **Held leave**:
-An approved Leave request the sync has deliberately not sent to EH, because its Hours check failed or EH gave no hours for it. It waits for an admin, who sees both figures. Distinct from eh-payroll-sync's Held employee.
+An approved Leave request the sync has deliberately not sent to EH, because its Hours check failed or EH gave no hours for it. The admin is alerted once with both figures and fixes the cause (work hours in either system, or the request itself). Every Reconciliation poll re-checks it and sends it once the hours agree. It can't be forced through (ADR-0012). Distinct from eh-payroll-sync's Held employee.
 _Avoid_: failed leave, stuck request
 
 **Reconciliation poll**:
