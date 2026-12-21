@@ -5,7 +5,7 @@ Facts the design rests on that the docs don't settle. Each one must be proven in
 ## Connecteam
 
 - [ ] **C1 (ADR-0008)** A policy with the limit "managed in another system" keeps a balance the API can set, deducts on approval, blocks a request larger than the balance, and reports `accrualType` ≠ `hourly`.
-  Steps: create a test policy, then `GET /time-off/v1/policy-types`, `PUT .../balances/{userId}` to 10, request and approve 4 h (balance should be 6), then request 8 h (should be blocked).
+  Steps: create a test policy, then `GET /time-off/v1/policy-types`, `PUT .../balances/{userId}` to 10, request and approve 4 h (balance should be 6), then request 8 h (should be blocked). Also check that the employee sees the balance in the app. The form for this option only asks for an external "System name" and "Link", so it may keep no balance at all.
 - [ ] **C2** An approved request that an admin then rejects or edits in the UI: what does `GET /time-off/v1/requests` (all three statuses) show afterwards? Does the status become `denied`, does `duration` disappear, do the dates change in place, or does the request vanish?
 - [ ] **C3** Can an employee cancel their own approved request, and how does it show in the API?
 - [ ] **C4** Can an admin delete a request in the UI? (The API has no DELETE.) If so, how does a deleted request show, or not show, in the API?

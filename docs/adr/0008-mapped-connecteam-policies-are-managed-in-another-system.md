@@ -11,5 +11,6 @@ Every Connecteam policy in the Leave type mapping is set up with the time-off li
   - it reports an `accrualType` other than `hourly`
 
   See `docs/research/demo-verification-checklist.md`.
+- **Risk seen 2026-12-21 (screenshot of the Connecteam policy form, user's demo account):** choosing "The limit is managed in another system" shows only a "System name" and "Link" so that users know "where to view and manage their time off limits". That suggests such a policy may keep **no balance at all** in Connecteam, which would fail C1. Treat the fallback as likely until C1 is run. The policy must also be visible to users ("Policy visibility" ≠ Hidden), or employees can't request against it.
 - If it fails any of those, the fallback is a limited policy with fixed accrual of 0 hours per cycle, with the other settings unchanged. Record that by superseding this ADR.
 - The setup and deploy check refuses any mapped policy whose unit is not `hours`, or whose `accrualType` is `hourly`.
