@@ -31,6 +31,14 @@ _Avoid_: entitlement, accrual (an accrual is one addition to a balance, not the 
 The copy of a Leave balance shown on the employee's Connecteam time-off policy. Never the source of truth; the sync overwrites it from EH.
 _Avoid_: CT balance (as if it were authoritative)
 
+**Leave type mapping**:
+The per-client, one-to-one pairing of a Connecteam time-off policy type with an EH leave category (ADR-0003). Only mapped pairs are synced in either direction.
+_Avoid_: policy mapping, category map
+
+**Unmapped leave**:
+An approved Leave request whose Connecteam policy type has no Leave type mapping. It is never sent to EH; an admin is alerted to key it by hand or add the mapping.
+_Avoid_: unknown leave type
+
 ### People
 
 **Payroll ID**:
