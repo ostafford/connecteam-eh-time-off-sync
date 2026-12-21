@@ -1,0 +1,19 @@
+# Demo verification checklist
+
+Facts the design rests on that the docs don't settle. Each one must be proven in the **demo** accounts (Connecteam demo, a test EH Payroll business), never a client's, before the code that depends on it is built. Record the result and date next to each item, and update the ADR it names.
+
+## Connecteam
+
+- [ ] **C1 (ADR-0008)** A policy with the limit "managed in another system" keeps a balance the API can set, deducts on approval, blocks a request larger than the balance, and reports `accrualType` ≠ `hourly`.
+  Steps: create a test policy, then `GET /time-off/v1/policy-types`, `PUT .../balances/{userId}` to 10, request and approve 4 h (balance should be 6), then request 8 h (should be blocked).
+- [ ] **C2** An approved request that an admin then rejects or edits in the UI: what does `GET /time-off/v1/requests` (all three statuses) show afterwards? Does the status become `denied`, does `duration` disappear, do the dates change in place, or does the request vanish?
+- [ ] **C3** Can an employee cancel their own approved request, and how does it show in the API?
+- [ ] **C4** Can an admin delete a request in the UI? (The API has no DELETE.) If so, how does a deleted request show, or not show, in the API?
+
+## EH Payroll (test business)
+
+- [ ] **E1 (ADR-0006)** Does `leavebalances` `accruedAmount` already subtract approved, unpaid leave? Does `hoursApplied` mean hours paid in a pay run?
+- [ ] **E2 (ADR-0004)** What does `leaverequest/estimate` return for a full-timer, a part-timer and a rostered casual?
+- [ ] **E3 (ADR-0005)** Does `automaticallyApprove: true` come back `Approved`? Is the request picked up by the next draft pay run on its own? What happens when it would take the balance negative?
+- [ ] **E4 (ADR-0007)** The webhook filter name for pay run finalised, and how deliveries are signed.
+- [ ] **E5** Leave already in a finalised pay run: what do `PUT`, `DELETE` and `decline` on that leave request return?
