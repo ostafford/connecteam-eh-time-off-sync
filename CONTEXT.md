@@ -28,8 +28,12 @@ How much of one leave type an employee has, as EH holds it. The single source of
 _Avoid_: entitlement, accrual (an accrual is one addition to a balance, not the balance)
 
 **Mirrored balance**:
-The copy of a Leave balance shown on the employee's Connecteam time-off policy. Never the source of truth; the sync overwrites it from EH.
+What the employee sees on their Connecteam time-off policy: the Leave balance less their Committed leave (ADR-0006). Never the source of truth; the sync overwrites it.
 _Avoid_: CT balance (as if it were authoritative)
+
+**Committed leave**:
+Approved leave not yet paid out of the Leave balance. That's approved EH leave records not yet fully paid in a pay run, plus approved Leave requests not yet in EH (Held leave or in flight).
+_Avoid_: pending leave (in Connecteam "pending" means not yet approved), booked leave
 
 **Leave type mapping**:
 The per-client, one-to-one pairing of a Connecteam time-off policy type with an EH leave category (ADR-0003). Only mapped pairs are synced in either direction.
