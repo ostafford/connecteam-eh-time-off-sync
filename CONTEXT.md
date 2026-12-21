@@ -39,6 +39,14 @@ _Avoid_: policy mapping, category map
 An approved Leave request whose Connecteam policy type has no Leave type mapping. It is never sent to EH; an admin is alerted to key it by hand or add the mapping.
 _Avoid_: unknown leave type
 
+**Hours check**:
+The comparison made before an EH leave record is created: EH's own hours for the request (its estimate for all-day leave, the clock-time span for a partial day) against the hours Connecteam deducted (ADR-0004). They must agree.
+_Avoid_: validation, reconciliation (that's a different, later comparison)
+
+**Held leave**:
+An approved Leave request the sync has deliberately not sent to EH, because its Hours check failed or EH gave no hours for it. It waits for an admin, who sees both figures. Distinct from eh-payroll-sync's Held employee.
+_Avoid_: failed leave, stuck request
+
 ### People
 
 **Payroll ID**:
