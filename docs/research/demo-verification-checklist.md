@@ -27,7 +27,12 @@ Facts the design rests on that the docs don't settle. Each one must be proven in
   - *Tested:* admin then declines the approved request from the "⋯" menu → same `id`, **`status: "denied"`**, **`duration: null`**, times unchanged. Balance → **10.0** (fully refunded). With the default `statuses` (approved only), the listing returns **0**, so the request shows up only when `denied` is asked for.
   - So ADR-0012's fallback for a frozen `duration` isn't needed for an admin editing a partial-day request's times. *Not tested:* an edit to an all-day request, a change of dates, or an employee-side edit.
   - Created: nothing new. The C1 request is now `denied` and kept, with the policy, for C3–C4.
-- [ ] **C3** Can an employee cancel their own approved request, and how does it show in the API?
+- [x] **C3** Can an employee cancel their own approved request, and how does it show in the API?
+  - **Tested 2026-12-22 (demo account, mobile app as non-admin test user; API via `ct.sh`).** Setup: the test user requested 2 h on `[research] C1` for 2027-01-13 09:00–11:00; an admin approved it. `GET /time-off/v1/requests?startDate=2027-01-13&endDate=2027-01-13&userIds=…&statuses=approved&statuses=pending&statuses=denied` → one request, `status: "approved"`, `duration {hours, 2.0}`; balance 10.0 → 8.0.
+  - **Result (tested, mobile app):** the employee has **no way to cancel, withdraw or delete an approved request**. The request detail screen shows only Type, Date, Starts/Ends at, Total time requested, Balance after approval and "Approved by …", with no action; the Requests history list has none either. Afterwards the API still shows `approved`, 2.0 h, and the balance is still 8.0.
+  - **Not tested:** the employee web app (only the mobile app was checked); whether an employee can withdraw a *pending* request (not synced, so it doesn't matter to the sync).
+  - **Effect on ADR-0009:** consistent, nothing to change. A Synced request can only change through an admin (edit or decline, C2; delete, C4), so the Reconciliation poll needs no separate "employee cancelled" case.
+  - Created: one approved 2 h request on 2027-01-13, kept with the C1 records for C4.
 - [ ] **C4** Can an admin delete a request in the UI? (The API has no DELETE.) If so, how does a deleted request show, or not show, in the API?
 
 ## EH Payroll (test business)
