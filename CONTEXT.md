@@ -65,16 +65,20 @@ The scheduled listing of every Connecteam Leave request (all statuses) in a roll
 _Avoid_: sync job, cron
 
 **Synced leave**:
-A Leave request that has an EH leave record, together with the details last sent for it (dates, times, hours, leave type). It's what the sync compares Connecteam against to notice an edit, a rejection or a cancellation (ADR-0009).
+A Leave request that has an EH leave record, together with the details last sent for it (dates, times, hours, leave type) and its current Round. It's what the sync compares Connecteam against to notice an edit, a rejection or a re-approval (ADR-0009).
 _Avoid_: ledger entry, mapping
 
 **Claim**:
-The sync's record, written before EH is called, that one Leave request is being sent to EH. Keyed uniquely by the Connecteam request ID, so only one path can send it. A Claim with no EH leave record ID means the outcome is unknown, never "not sent" (ADR-0011).
+The sync's record, written before EH is called, that one Round of a Leave request is being sent to EH. Keyed uniquely by the Connecteam request ID and Round, so only one path can send it. A Claim with no EH leave record ID means the outcome is unknown, never "not sent" (ADR-0011).
 _Avoid_: lock, reservation
 
 **EH marker**:
-The text `CT:<Connecteam request ID>` that the sync writes into an EH leave record's notes, so it can find a record whose create response was lost. A safety net, not the main key, because an admin can edit notes.
+The text `CT:<Connecteam request ID>#<Round>` that the sync writes into an EH leave record's notes, so it can find a record whose create response was lost. A safety net, not the main key, because an admin can edit notes.
 _Avoid_: external ID (EH leave requests have none)
+
+**Round**:
+One EH leave record's turn in a Leave request's life. The first record is Round 1; each replacement the sync creates, after an edit or after re-approval of leave it had declined, is the next Round. One Connecteam request can have several Rounds, but only one live EH leave record at a time (ADR-0009, ADR-0011).
+_Avoid_: version, attempt (a retry is not a new Round)
 
 **Pay correction alert**:
 The message to the payroll admin when Synced leave changes in Connecteam after EH has paid any of it. The sync changes nothing in EH; the alert names the employee, the dates, the hours paid and the hours that should have been paid.

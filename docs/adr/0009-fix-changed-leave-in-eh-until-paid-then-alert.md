@@ -5,13 +5,16 @@ When Synced leave is cancelled, rejected or edited in Connecteam, what the sync 
 - **Not paid, cancelled or rejected:** decline the EH leave record with the reason "Cancelled in Connecteam". We decline rather than delete, so EH keeps a record of what happened.
 - **Not paid, edited:** decline the old record, then run the Hours check on the new details and create a new record, or hold it as Held leave. The old dates are never left in EH while the new ones wait.
 - **Paid, fully or partly:** never change EH. Send a Pay correction alert to the payroll admin.
+- **Re-approved after the sync declined it in EH (decided 2026-12-22):** treat it as new leave. Run the Hours check and the balance check (ADR-0021) on its current details, then create a new EH leave record, or hold it as Held leave. This is the same path as the second half of an edit. If the sync never declined the EH record (it was paid, so only alerted), a re-approval with unchanged details changes nothing in EH.
 
 We chose this because a cancellation before pay day is the common case, and leaving it to a human risks paying cancelled leave. Once leave has been paid, fixing it is a pay adjustment, not a data sync.
 
-Rejected: always alerting and never changing EH; always changing EH, even after pay.
+Rejected: always alerting and never changing EH; always changing EH, even after pay. For re-approval, also rejected: only alerting an admin to raise a fresh request (the leave stays out of EH until someone acts, possibly past pay day), and re-approving the declined EH record (untested whether EH allows it, and it muddles EH's history).
 
 ## Consequences
 
 - Connecteam sends no webhook for an admin editing or deleting time off ([docs](https://developer.connecteam.com/docs/time-activity-webhook-1)), and requests have no `updatedAt` ([docs](https://developer.connecteam.com/docs/time-off-get-time-off-requests)). These changes are found only by comparing a listing of Connecteam requests with Synced leave.
-- UNVERIFIED, demo tests C2–C4 and E5: how a rejected, edited, cancelled or deleted request shows up in the Connecteam API, and whether EH's decline works on a request that's already been paid. If an unpaid record can't be declined, fall back to `DELETE` and record that here.
+- **How changes show in the Connecteam API (tested 2026-12-22, demo tests C2–C4):** an admin edit changes the request in place (same `id`, `duration` recalculated); a decline sets `status: "denied"` and `duration: null`, and the request is listed only when `denied` is in `statuses`, so the poll must always ask for all three statuses. An employee can't cancel an approved request in the app, and an admin can't delete a request at all, so a request never vanishes. A declined request can be re-approved with the same `id`, and nothing on it shows it was ever declined.
+- So one Connecteam request can have several EH leave records over its life, one per Round (ADR-0011).
+- UNVERIFIED, demo test E5: whether EH's decline works on a request that's already been paid. If an unpaid record can't be declined, fall back to `DELETE` (which, tested in E1, leaves the record `Cancelled`) and record that here.
 - Whether `hoursApplied` means "paid in a pay run" is demo test E1. This decision depends on it.
