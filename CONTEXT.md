@@ -28,7 +28,7 @@ How much of one leave type an employee has, as EH holds it. The single source of
 _Avoid_: entitlement, accrual (an accrual is one addition to a balance, not the balance)
 
 **Mirrored balance**:
-What the employee sees on their Connecteam time-off policy: the Leave balance less their Committed leave (ADR-0006). Never the source of truth; the sync overwrites it.
+What the employee sees on their Connecteam time-off policy: the Leave balance less their Committed leave (ADR-0006). It's also the most they can request: Connecteam deducts approved leave from it and refuses a request that would take it below zero (ADR-0020). Never the source of truth; the sync overwrites it.
 _Avoid_: CT balance (as if it were authoritative)
 
 **Committed leave**:

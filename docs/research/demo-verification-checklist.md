@@ -4,10 +4,10 @@ Facts the design rests on that the docs don't settle. Each one must be proven in
 
 ## Connecteam
 
-- [ ] **C1 (ADR-0008)** A policy with the limit "managed in another system" keeps a balance the API can set, deducts on approval, blocks a request larger than the balance, and reports `accrualType` ≠ `hourly`.
+- [x] **C1 (ADR-0008 → ADR-0020)** A policy with the limit "managed in another system" keeps a balance the API can set, deducts on approval, blocks a request larger than the balance, and reports `accrualType` ≠ `hourly`.
   Steps: create a test policy, then `GET /time-off/v1/policy-types`, `PUT .../balances/{userId}` to 10, request and approve 4 h (balance should be 6), then request 8 h (should be blocked). Also check that the employee sees the balance in the app. The form for this option only asks for an external "System name" and "Link", so it may keep no balance at all.
 
-  **Result, tested live 2026-12-22 (Connecteam demo, one non-admin demo user): ADR-0008 as written fails; its fallback passes every check. ADR-0008 not yet changed; awaiting decision.**
+  **Result, tested live 2026-12-22 (Connecteam demo, one non-admin demo user): ADR-0008 as written fails; its fallback passes every check. ADR-0008 superseded by ADR-0020 (decided 2026-12-22).**
   - *Tested (UI):* "The limit is managed in another system" offers no balance limits, so there is no "Limit negative balance" setting. A policy can't be "managed in another system" and "no negative balance" at once.
   - The rest was run on ADR-0008's fallback: "Yes, there is a limit", hours, accrual 0 hours per cycle, "Limit negative balance" on at 0 hours, admin approval on, "Fully visible". Notice period, duration limits, waiting period, blackout dates, max yearly usage, yearly accrual limit, carryover and maximum balance all off.
   - *Tested:* `GET /time-off/v1/policy-types` → the new policy: `unit: "hours"`, `accrualType: "fixed"`. Not `hourly`. (Every existing demo policy with no limit reports `unlimited`.) The API doesn't expose the accrual amount, so a setup check can refuse `hourly` but can't confirm the accrual is 0.
