@@ -18,7 +18,7 @@ Facts the design rests on that the docs don't settle. Each one must be proven in
   - *Tested (UI):* employee then requested 8 h (2027-01-12 09:00–17:00) with 6 h left. The app showed "Balance after approval −2 hours" and **"The resulting balance exceeds the allowed negative balance."**, and greyed out "Send for approval". It's a balance block, and the request was never submitted.
   - *Not tested:* whether an admin creating a request for the employee (dashboard or `POST /time-off/v1/requests`) is held to the same limit.
   - *Not tested:* whether a "managed in another system" policy keeps a balance through the API at all. Moot if ADR-0008 moves to the fallback.
-  - Created: policy type `[research] C1` with policy `[research] C1 managed` (UI), its balance for the test user, and one approved 4 h request on 2027-01-11. Cleanup: pending, held back for possible reuse in C2–C4.
+  - Created: policy type `[research] C1` with policy `[research] C1 managed` (UI), its balance for the test user, and one approved 4 h request on 2027-01-11. Cleanup: kept on purpose for reuse in C2–C4 (decided 2026-12-22); delete after C4.
 - [ ] **C2** An approved request that an admin then rejects or edits in the UI: what does `GET /time-off/v1/requests` (all three statuses) show afterwards? Does the status become `denied`, does `duration` disappear, do the dates change in place, or does the request vanish?
 - [ ] **C3** Can an employee cancel their own approved request, and how does it show in the API?
 - [ ] **C4** Can an admin delete a request in the UI? (The API has no DELETE.) If so, how does a deleted request show, or not show, in the API?
