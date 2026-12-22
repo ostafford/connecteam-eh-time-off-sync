@@ -10,6 +10,6 @@ Rejected: pushing the raw EH balance; pushing only changes in EH's balance (Conn
 
 ## Consequences
 
-UNVERIFIED as of 2026-12-21; check with read-only calls before build. The formula changes if either answer differs:
-- Does `GET .../employee/{id}/leavebalances` `accruedAmount` already subtract approved, unpaid leave? If yes, drop the second line.
-- Does `hoursApplied` on a leave request mean hours already paid in a pay run? (AU OpenAPI spec, https://api.keypay.com.au/swagger-au.json)
+- **`accruedAmount` does not subtract approved, unpaid leave (tested 2026-12-22, demo test E1 part A).** An approved 7.6 h request left `accruedAmount` at 40 h, with and without `asAtDate`. So the formula keeps its second line.
+- **Possible shortcut, not adopted:** EH's manager estimate (`GET /api/v2/business/{businessId}/manager/{employeeId}/leaverequest/estimate`) returned `availableBalance` = `leaveBalance − approvedLeave` (40 − 7.6 = 32.4), which is the first two lines of the formula in one figure. We keep computing it ourselves until E1 part B shows how `approvedLeave` behaves once leave is partly paid. Revisit then.
+- UNVERIFIED (E1 part B): does `hoursApplied` mean hours already paid in a pay run? If not, the second line needs another source. (AU OpenAPI spec, https://api.keypay.com.au/swagger-au.json)
