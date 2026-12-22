@@ -39,6 +39,7 @@ Facts the design rests on that the docs don't settle. Each one must be proven in
   - The approved 2 h request on 2027-01-13 was declined instead: `GET /time-off/v1/requests?…&statuses=approved&statuses=pending&statuses=denied` → same `id`, `status: "denied"`, `duration: null`, `replyingManagerId` = the declining admin; balance 8.0 → 10.0.
   - The UI card's "Balance including approved" still read 8.00 h straight after the decline and 10.00 h on the next view; the API read 10.0 immediately. Read balances from the API.
   - **New finding (tested, UI):** a declined request can be **re-approved** by an admin, keeping its `id`. ADR-0009 doesn't cover a Synced request going approved → denied → approved; see the decision raised 2026-12-22.
+  - **Re-approval (tested 2026-12-22):** the admin re-approved the declined 2027-01-13 request. API: same `id`, `status: "approved"`, `duration {hours, 2.0}`, same `createdAt`, times unchanged; balance 10.0 → 8.0 (deducted again). Nothing in the request shows it was ever declined. Not tested: which Time Activity webhook event, if any, a re-approval sends.
   - **Effect on ADR-0009:** the "deleted" case can't happen, so the poll never needs to treat a missing request as a cancellation. The re-approval path is open.
   - Created: nothing new. Both C1-policy requests (2027-01-11, 2027-01-13) are now `denied`.
 
