@@ -33,7 +33,14 @@ Facts the design rests on that the docs don't settle. Each one must be proven in
   - **Not tested:** the employee web app (only the mobile app was checked); whether an employee can withdraw a *pending* request (not synced, so it doesn't matter to the sync).
   - **Effect on ADR-0009:** consistent, nothing to change. A Synced request can only change through an admin (edit or decline, C2; delete, C4), so the Reconciliation poll needs no separate "employee cancelled" case.
   - Created: one approved 2 h request on 2027-01-13, kept with the C1 records for C4.
-- [ ] **C4** Can an admin delete a request in the UI? (The API has no DELETE.) If so, how does a deleted request show, or not show, in the API?
+- [x] **C4** Can an admin delete a request in the UI? (The API has no DELETE.) If so, how does a deleted request show, or not show, in the API?
+  - **Tested 2026-12-22 (demo account, admin web UI; API via `ct.sh`).**
+  - **Result (tested):** an admin **cannot delete** a time-off request, in any state. On an approved request the "⋯" menu offers only Decline (plus Edit on the card); on a declined request it offers only **Approve**. So a request never disappears; the only changes are edit, decline and re-approve.
+  - The approved 2 h request on 2027-01-13 was declined instead: `GET /time-off/v1/requests?…&statuses=approved&statuses=pending&statuses=denied` → same `id`, `status: "denied"`, `duration: null`, `replyingManagerId` = the declining admin; balance 8.0 → 10.0.
+  - The UI card's "Balance including approved" still read 8.00 h straight after the decline and 10.00 h on the next view; the API read 10.0 immediately. Read balances from the API.
+  - **New finding (tested, UI):** a declined request can be **re-approved** by an admin, keeping its `id`. ADR-0009 doesn't cover a Synced request going approved → denied → approved; see the decision raised 2026-12-22.
+  - **Effect on ADR-0009:** the "deleted" case can't happen, so the poll never needs to treat a missing request as a cancellation. The re-approval path is open.
+  - Created: nothing new. Both C1-policy requests (2027-01-11, 2027-01-13) are now `denied`.
 
 ## EH Payroll (test business)
 
