@@ -19,7 +19,14 @@ Facts the design rests on that the docs don't settle. Each one must be proven in
   - *Not tested:* whether an admin creating a request for the employee (dashboard or `POST /time-off/v1/requests`) is held to the same limit.
   - *Not tested:* whether a "managed in another system" policy keeps a balance through the API at all. Moot if ADR-0008 moves to the fallback.
   - Created: policy type `[research] C1` with policy `[research] C1 managed` (UI), its balance for the test user, and one approved 4 h request on 2027-01-11. Cleanup: kept on purpose for reuse in C2–C4 (decided 2026-12-22); delete after C4.
-- [ ] **C2** An approved request that an admin then rejects or edits in the UI: what does `GET /time-off/v1/requests` (all three statuses) show afterwards? Does the status become `denied`, does `duration` disappear, do the dates change in place, or does the request vanish?
+- [x] **C2** An approved request that an admin then rejects or edits in the UI: what does `GET /time-off/v1/requests` (all three statuses) show afterwards? Does the status become `denied`, does `duration` disappear, do the dates change in place, or does the request vanish?
+
+  **Result, tested live 2026-12-22 (Connecteam demo, C1's `[research] C1` policy and approved partial-day request): changes happen in place on the same request, so ADR-0009 holds. No ADR change.**
+  - *Tested:* admin edits the approved request in the UI, end time 13:00 → 12:00. The UI marks it "Edited by admin" and asks for no re-approval. `GET /time-off/v1/requests` (all three statuses) → **same `id`**, `status: "approved"`, `endTime "12:00:00"`, **`duration.amount 3.0`** (recalculated from 4.0, not frozen). `createdAt` and `replyingManagerId` are unchanged. Balance 6.0 → **7.0**.
+  - *Tested:* the API shows no sign of the edit (no `updatedAt`, no flag, same `replyingManagerId`). An edit is only visible by comparing fields with Synced leave.
+  - *Tested:* admin then declines the approved request from the "⋯" menu → same `id`, **`status: "denied"`**, **`duration: null`**, times unchanged. Balance → **10.0** (fully refunded). With the default `statuses` (approved only), the listing returns **0**, so the request shows up only when `denied` is asked for.
+  - So ADR-0012's fallback for a frozen `duration` isn't needed for an admin editing a partial-day request's times. *Not tested:* an edit to an all-day request, a change of dates, or an employee-side edit.
+  - Created: nothing new. The C1 request is now `denied` and kept, with the policy, for C3–C4.
 - [ ] **C3** Can an employee cancel their own approved request, and how does it show in the API?
 - [ ] **C4** Can an admin delete a request in the UI? (The API has no DELETE.) If so, how does a deleted request show, or not show, in the API?
 
