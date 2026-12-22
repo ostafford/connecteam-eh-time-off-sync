@@ -1,15 +1,23 @@
 # Termination stops the sync for that employee and alerts; EH is never changed
 
 Once EH shows an employee's end date (`endDate`, with `status`, on the employee in the AU OpenAPI spec, https://api.keypay.com.au/swagger-au.json):
-- The sync never creates EH leave dated after it. Such a request is held, and an Admin alert is sent.
+- The sync never creates EH leave dated after it. Such a request is held, and an Admin alert is sent. Leave on or before the end date is sent as normal.
 - Unpaid Synced leave after the end date is not declined automatically. It's reported in a Pay correction alert.
-- The sync stops writing that employee's balances. If they're still active in Connecteam, their Mirrored balance is set to 0.
+- **Until the end date arrives, balances keep syncing.** From the end date on, the sync stops writing that employee's balances, and if they're still active in Connecteam, their Mirrored balance is set to 0 (decided 2026-12-22).
 - Archiving the user in Connecteam stops all syncing for them.
 
 We chose this because termination pay, including leave payout and any leave already booked, is a payroll decision made in EH while the final pay is worked out. The sync should step aside and tell a person, not change EH mid-process.
 
-Rejected: automatically declining future leave in EH once there's an end date.
+We act on the end date itself, not on its first appearance, because an end date is usually entered weeks ahead, at the start of a notice period. Stopping then would show the employee 0 hours and block leave they're entitled to take before their last day.
+
+Rejected:
+- automatically declining future leave in EH once there's an end date
+- stopping all syncing as soon as an end date is entered
 
 ## Consequences
 
-- UNVERIFIED: what EH does with leave created after an end date, and whether `status` alone is a reliable signal of termination. Add both to demo test E3 when it's run.
+- **EH doesn't stop leave after an end date (tested 2026-12-22, demo test E3 part A).** An auto-approved request dated after the end date came back `Approved`, even on an employee already `Terminated`, and changing the end date later didn't cancel it. The sync's own end-date check is the only guard.
+- **`status` is `Terminated` as soon as an end date is entered**, even one five weeks in the future (tested, E3 part A). So `status` says only that an end date exists, not that it has passed. The sync compares `endDate` with the date itself.
+- The sync reads employment status only from `GET /employee/unstructured/{id}`. The `status` in a create or update response is setup completeness (`Complete`/`Incomplete`), not employment status (tested, E3 part A).
+- EH only takes a termination reason from its own list (Voluntary cessation, Ill health, Deceased, Redundancy, Dismissal, Contract cessation, Transfer). The API can't clear a termination once it's set, and a terminated employee can't be deleted (tested, E3 part A).
+- UNVERIFIED: whether a termination processed through a pay run (`POST /payrun/{payRunId}/terminate`) sets these fields the same way. Pay-run tests are on hold.
