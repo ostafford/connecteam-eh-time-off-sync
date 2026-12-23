@@ -21,4 +21,4 @@ Rejected:
 - **A job that never ends blocks that employee.** Every outside call made in a job needs a timeout.
 - **Different employees run at the same time.** The object doesn't limit the total call rate. The Connecteam and EH clients must stay inside the rate limits (ADR-0010).
 - **Retrying the balance-sync queue is safe only while everything in that job can be repeated.** Its one planned effect is overwriting Mirrored balances. Anything added to that job has to pass the same test. EH declines (ADR-0013) may retry too, but they aren't on either queue yet.
-- A failed create is only logged for now. The Admin alert ADR-0011 needs comes with the alerting and create work.
+- **Failures are only logged for now:** a failed create, and a Balance sync that has used up its retries. The alerts they need (ADR-0011, ADR-0013) come with the alerting, create and balance work, along with a dead-letter queue if that work needs one.

@@ -49,6 +49,17 @@ describe("one employee's jobs", () => {
     expect(log).toEqual(["balance starts", "balance ends"]);
   });
 
+  it.each(["createLeave", "syncBalances"] as const)("include %s", async (job) => {
+    const log: string[] = [];
+    const name = `include ${job}`;
+    const ahead = send(name, slowJob(log, "job ahead"));
+    const waiting = env.EMPLOYEE.getByName(name)
+      [job]()
+      .then(() => log.push(job));
+    await Promise.all([ahead, waiting]);
+    expect(log).toEqual(["job ahead starts", "job ahead ends", job]);
+  });
+
   it("don't hold up another employee's", async () => {
     const log: string[] = [];
     await Promise.all([

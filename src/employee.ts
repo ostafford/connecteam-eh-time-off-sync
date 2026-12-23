@@ -22,6 +22,8 @@ export class Employee extends DurableObject<Env> {
    * or not. A Durable Object doesn't do this itself: it takes the next request
    * while the current one waits on an outside API call.
    *
+   * Call it from this class only; it's public so tests can reach it.
+   *
    * A job that never settles blocks the employee's line, so every outside call
    * in a job needs a timeout.
    */

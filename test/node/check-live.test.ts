@@ -41,6 +41,12 @@ describe("checking against the live account", () => {
     });
   });
 
+  it("reads the live database id under either name wrangler's types give it", () => {
+    const live = [{ type: "d1", name: "DB", id: OTHER }];
+    const result = checkLive(deploy, account({ bindings: live }));
+    expect(result).toEqual({ ok: false, problems: [expect.stringContaining(OTHER)] });
+  });
+
   it("allows a first deploy, when there's no live Worker yet", () => {
     const notFound = new Error("This Worker does not exist on your account. [code: 10007]");
     expect(checkLive(deploy, account({ deployment: notFound }))).toMatchObject({ ok: true });

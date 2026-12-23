@@ -30,6 +30,9 @@ function wrangler(args: string[]): string {
   return run.stdout;
 }
 
+// Gone before anything can fail, so an old one is never left to deploy by hand.
+rmSync(BUILT_CONFIG, { force: true });
+
 if (!existsSync(".dev.vars")) stop([".dev.vars not found. Copy .dev.vars.example and fill it in."]);
 const built = buildDeployConfig(
   readFileSync("wrangler.jsonc", "utf8"),
@@ -44,4 +47,6 @@ if (process.argv.includes("--check-live")) {
   if (!live.ok) stop(live.problems);
   for (const note of live.notes) console.log(`! ${note}`);
   console.log("✓ Matches the Cloudflare account");
+} else {
+  console.log("! Not checked against the live account. `npm run deploy` does that.");
 }

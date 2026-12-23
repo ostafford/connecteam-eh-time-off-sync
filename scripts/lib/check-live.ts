@@ -10,6 +10,8 @@ interface LiveBinding {
   type: string;
   name: string;
   text?: string;
+  /** A D1 binding's database. Wrangler sends it as `database_id` and reads it back as `id`. */
+  id?: string;
   database_id?: string;
 }
 
@@ -33,7 +35,8 @@ export function checkLive(
     const version = JSON.parse(wrangler(["versions", "view", versionId, "--json"]));
     const bindings: LiveBinding[] = version.resources.bindings;
 
-    const liveDatabase = bindings.find((b) => b.type === "d1" && b.name === "DB")?.database_id;
+    const database = bindings.find((b) => b.type === "d1" && b.name === "DB");
+    const liveDatabase = database?.database_id ?? database?.id;
     if (!liveDatabase) return refuse("The live Worker's settings show no DB database.");
     if (liveDatabase !== deploy.databaseId) {
       return refuse(
