@@ -29,15 +29,19 @@
   // One Employee object per employee, so their jobs never overlap (ADR-0024).
   // One CallAllowance object in all, so every job shares one count of Connecteam
   // calls (ADR-0025).
+  // One EhCallPace object in all, so every job's calls to EH are spaced out
+  // together (ADR-0026).
   "durable_objects": {
     "bindings": [
       { "name": "EMPLOYEE", "class_name": "Employee" },
-      { "name": "CALL_ALLOWANCE", "class_name": "CallAllowance" }
+      { "name": "CALL_ALLOWANCE", "class_name": "CallAllowance" },
+      { "name": "EH_CALL_PACE", "class_name": "EhCallPace" }
     ]
   },
   "exports": {
     "Employee": { "type": "durable-object", "storage": "sqlite" },
-    "CallAllowance": { "type": "durable-object", "storage": "sqlite" }
+    "CallAllowance": { "type": "durable-object", "storage": "sqlite" },
+    "EhCallPace": { "type": "durable-object", "storage": "sqlite" }
   },
 
   "queues": {

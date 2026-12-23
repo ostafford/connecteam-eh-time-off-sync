@@ -1,0 +1,26 @@
+[
+  {
+    "id": 501,
+    "firstName": "Alex",
+    "surname": "Example",
+    "externalId": "1001",
+    "status": "Active",
+    "endDate": null
+  },
+  {
+    "id": 502,
+    "firstName": "Sam",
+    "surname": "Sample",
+    "externalId": null,
+    "status": "Active",
+    "endDate": null
+  },
+  {
+    "id": 503,
+    "firstName": "Kim",
+    "surname": "Placeholder",
+    "externalId": "1003",
+    "status": "Terminated",
+    "endDate": "2027-01-29T00:00:00"
+  }
+]

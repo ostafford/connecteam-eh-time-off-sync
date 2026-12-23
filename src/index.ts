@@ -1,6 +1,7 @@
 import { retryDelaySeconds } from "./retry-delay.ts";
 
 export { CallAllowance } from "./connecteam/call-allowance.ts";
+export { EhCallPace } from "./eh/call-pace.ts";
 export { Employee } from "./employee.ts";
 
 /** One job for one employee. The queue it's on says which job. */

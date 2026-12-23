@@ -1,12 +1,17 @@
-import type { Allowance, LimitHeader, LimitHeaders, LimitWindow, Work } from "./allowance.ts";
-import type { Result, RetryReason } from "./types.ts";
+import {
+  ATTEMPTS,
+  COUNTER_MS,
+  sendJson,
+  sleep,
+  type Work,
+  withRetries,
+  withTimeout,
+} from "../http.ts";
+import { type Failure, message, type Result, retryable } from "../result.ts";
+import type { Allowance, LimitHeader, LimitHeaders, LimitWindow } from "./allowance.ts";
 
 const BASE_URL = "https://api.connecteam.com";
 const ATTEMPT_MS = 15_000;
-/** How long the call counter has to answer. */
-const COUNTER_MS = 5_000;
-export const ATTEMPTS = 3;
-const FIRST_RETRY_MS = 1_000;
 
 export interface HttpConfig {
   apiKey: string;
@@ -22,8 +27,6 @@ export interface HttpConfig {
   fetch?: typeof fetch;
 }
 
-type Failure = Exclude<Result<never>, { outcome: "ok" }>;
-
 /**
  * One JSON call to Connecteam, kept inside its limits and retried when the
  * failure may pass. Only for calls that are safe to repeat. Nothing new starts
@@ -36,19 +39,12 @@ export async function callConnecteam(
   giveUpAt: number,
   body?: unknown,
 ): Promise<Result<unknown>> {
-  const attempts = config.attempts ?? ATTEMPTS;
-  for (let attempt = 1; ; attempt++) {
-    const refused = await waitForPermission(config, giveUpAt);
-    if (refused) return refused;
-
-    const result = await sendOnce(config, method, path, giveUpAt, body);
-    if (result.outcome !== "retryable" || attempt >= attempts) return result;
-
-    // With a time to come back at, the allowance does the waiting, for every job at once.
-    const wait = result.retryAfterSeconds === null ? retryWaitMs(attempt) : 0;
-    if (Date.now() + wait >= giveUpAt) return result;
-    await sleep(wait);
-  }
+  return withRetries({
+    attempts: config.attempts ?? ATTEMPTS,
+    giveUpAt,
+    permission: () => waitForPermission(config, giveUpAt),
+    send: () => sendOnce(config, method, path, giveUpAt, body),
+  });
 }
 
 /** Returns nothing once the call may go ahead, or why it can't. */
@@ -83,32 +79,17 @@ async function sendOnce(
   body: unknown,
 ): Promise<Result<unknown>> {
   const sentAt = Date.now();
-  let response: Response;
-  let text: string;
-  try {
-    [response, text] = await withTimeout(
-      Math.min(ATTEMPT_MS, giveUpAt - sentAt),
-      async (signal) => {
-        const send = config.fetch ?? fetch;
-        const answer = await send(`${BASE_URL}${path}`, {
-          method,
-          headers: {
-            accept: "application/json",
-            "x-api-key": config.apiKey,
-            ...(body !== undefined && { "content-type": "application/json" }),
-          },
-          body: body === undefined ? null : JSON.stringify(body),
-          redirect: "manual", // Following one could hand the API key to another site.
-          signal,
-        });
-        return [answer, await answer.text()];
-      },
-    );
-  } catch (error) {
-    if (error instanceof TimedOut) return retryable("timeout", error.message);
-    return retryable("network", message(error));
-  }
+  const answer = await sendJson({
+    fetch: config.fetch,
+    method,
+    url: `${BASE_URL}${path}`,
+    headers: { "x-api-key": config.apiKey },
+    body,
+    timeoutMs: Math.min(ATTEMPT_MS, giveUpAt - sentAt),
+  });
+  if (answer.outcome !== "answered") return answer;
 
+  const { response, text } = answer;
   const { status } = response;
   const detail = text.slice(0, 300);
   const seen = readLimits(response.headers);
@@ -157,42 +138,4 @@ function readLimit(headers: Headers, window: LimitWindow): LimitHeader | null {
     resetsAt: read("reset") * 1000,
   };
   return Object.values(seen).every(Number.isFinite) ? seen : null;
-}
-
-/** 1 s, then 4 s, give or take half, so jobs that failed together don't return together. */
-function retryWaitMs(attempt: number): number {
-  return FIRST_RETRY_MS * 4 ** (attempt - 1) * (0.5 + Math.random());
-}
-
-class TimedOut extends Error {}
-
-/** Covers the whole of `work`, including reading a body that stops halfway. */
-async function withTimeout<T>(ms: number, work: (signal: AbortSignal) => Promise<T>): Promise<T> {
-  const controller = new AbortController();
-  const { promise: timeout, reject } = Promise.withResolvers<never>();
-  const timer = setTimeout(() => {
-    reject(new TimedOut(`no answer within ${Math.round(ms / 1000)} seconds`));
-    controller.abort();
-  }, ms);
-  try {
-    return await Promise.race([work(controller.signal), timeout]);
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
-function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
-
-function retryable(
-  reason: RetryReason,
-  detail: string,
-  more: { status?: number; retryAfterSeconds?: number | null } = {},
-): Failure {
-  return { outcome: "retryable", reason, status: null, detail, retryAfterSeconds: null, ...more };
-}
-
-export function message(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
 }

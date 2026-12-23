@@ -13,7 +13,7 @@ Rejected: the sync applying leave itself with `POST /payrun/{payRunId}/bulkapply
 ## Consequences
 
 - If the admin ignores the alert, the leave isn't paid as leave and the EH balance doesn't go down. Until it's applied, those hours stay in Committed leave, so the employee can't book them again.
-- The Reconciliation poll also lists EH pay runs that aren't finalised. The finalised check runs on the pay-run-finalised webhook and in the daily run (ADR-0007).
+- The Reconciliation poll also lists EH pay runs that aren't finalised. EH answers HTTP 500 to a `$filter` on `isFinalised` (tested 2026-12-23), so the client lists every pay run and picks them out. The finalised check runs on the pay-run-finalised webhook and in the daily run (ADR-0007).
 - The setup guide tells the payroll admin that applying leave is a step in every pay run.
 - UNVERIFIED: whether a draft created in the EH UI behaves the same, or whether EH has a setting that applies leave automatically. Ask the client's payroll admin how leave gets into their pay runs today. If EH does it for them, the alerts simply stay quiet.
 - UNVERIFIED: whether ordinary hours drop to match when leave is applied for an automatically paid employee.

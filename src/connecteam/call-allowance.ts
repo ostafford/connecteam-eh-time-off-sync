@@ -1,12 +1,6 @@
 import { DurableObject } from "cloudflare:workers";
-import type {
-  Allowance,
-  Answer,
-  LimitHeader,
-  LimitHeaders,
-  LimitWindow,
-  Work,
-} from "./allowance.ts";
+import type { Work } from "../http.ts";
+import type { Allowance, Answer, LimitHeader, LimitHeaders, LimitWindow } from "./allowance.ts";
 
 const LENGTH_MS: Record<LimitWindow, number> = { minute: 60_000, day: 24 * 60 * 60_000 };
 

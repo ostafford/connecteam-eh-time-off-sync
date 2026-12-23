@@ -12,4 +12,4 @@ The choice is made at setup. Connecteam's chat API is available only on the Comm
 - Retries by kind of call:
   - **Reads, and Connecteam balance writes** (which overwrite): retried with backoff, then a System alert.
   - **EH creates:** never retried (ADR-0011).
-  - **EH declines:** retried with backoff. Declining an already-declined request changes nothing, but EH answers HTTP 400, not success (tested 2026-12-23, demo test E5 part A). So on a 400 the sync reads the record again: `Rejected` or `Cancelled` means it's done, anything else is a failure.
+  - **EH declines:** retried with backoff. Declining an already-declined request changes nothing, but EH answers HTTP 400, not success (tested 2026-12-23, demo test E5 part A). So on a 400 the sync reads the record again: `Rejected` or `Cancelled` means it's done, anything else is a failure. Tested again through the sync's own client, 2026-12-23.
