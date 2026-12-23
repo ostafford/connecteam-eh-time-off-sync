@@ -1,8 +1,6 @@
-/**
- * What a call is for. Leave reaches pay, so balance work stops first when a
- * limit is close.
- */
-export type Work = "leave" | "balances";
+import type { Work } from "../http.ts";
+
+export type { Work };
 
 /** Connecteam limits calls by the minute and by the day. */
 export type LimitWindow = "minute" | "day";

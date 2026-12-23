@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { ConnecteamClient } from "../../src/connecteam/client.ts";
 import { pollWindow } from "../../src/connecteam/poll-window.ts";
-import { fakeAllowance, fakeConnecteam, json, recorded } from "./fake-connecteam.ts";
+import { json } from "./fake-api.ts";
+import { fakeAllowance, fakeConnecteam, recorded } from "./fake-connecteam.ts";
 
 function clientFor(connecteam: { fetch: typeof fetch }) {
   return new ConnecteamClient({

@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Answer } from "../../src/connecteam/allowance.ts";
 import { ConnecteamClient } from "../../src/connecteam/client.ts";
-import { fakeAllowance, fakeConnecteam, json, recorded } from "./fake-connecteam.ts";
+import { json, run } from "./fake-api.ts";
+import { fakeAllowance, fakeConnecteam, recorded } from "./fake-connecteam.ts";
 
 beforeEach(() => {
   vi.useFakeTimers({ now: Date.UTC(2027, 0, 11, 12) });
@@ -10,18 +11,6 @@ afterEach(() => vi.useRealTimers());
 
 const ok = () => json(recorded("policy-types"));
 const down = () => json({ message: "down" }, 503);
-
-/** Runs a call to its end, and says how many seconds it waited. */
-async function run<T>(call: Promise<T>): Promise<{ result: T; seconds: number }> {
-  const start = Date.now();
-  let end = start;
-  const timed = call.then((result) => {
-    end = Date.now();
-    return result;
-  });
-  await vi.runAllTimersAsync();
-  return { result: await timed, seconds: (end - start) / 1000 };
-}
 
 function setUp(replies: Parameters<typeof fakeConnecteam>, answers: Answer[] = [], attempts?: 1) {
   const connecteam = fakeConnecteam(...replies);

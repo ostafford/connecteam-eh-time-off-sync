@@ -81,6 +81,25 @@ Source of truth: the official AU OpenAPI spec, https://api.keypay.com.au/swagger
 - **Setting a balance** returns the saved row under `data.balance` (docs: https://developer.connecteam.com/docs/time-off-policies-balances). The call itself was tested in C1.
 - **No pending request** exists on the demo account, so its shape (no `replyingManagerId`, no `duration`) is assumed.
 
+### Added 2026-12-23, for the EH client (#4)
+
+"Tested" means live on the test EH business. "Docs" means read on the page only.
+
+- **Rate limit** (docs: https://api.keypay.com.au/australia/guides/Usage.html): "currently limited to 5 requests per second per API key per IP address". No daily limit is mentioned, and nothing says what a throttled response looks like.
+- **Rate-limit headers** (tested): every response, 404s included, has `X-Rate-Limit-Limit: 1s`, `X-Rate-Limit-Remaining` and `X-Rate-Limit-Reset` (such as `2026-12-23T20:36:50.0000000Z`, the next clock second). They count each URL path separately, whatever the query: four calls in one second to one path left 1, and four to four paths left 4 each. Not tested: a real 429.
+- **Paging** (docs: https://api.keypay.com.au/guides/ODataFiltering.html): `$top` is 100 by default and at most.
+  - Tested: employees with `$top=200` → HTTP 400. Leave, categories and pay runs accept `$top=101`.
+  - Tested: `$orderby=Id` with `$filter=Id gt <last>` works on employees, leave categories, one employee's leave and pay runs. The client pages this way. No list in the test business is longer than one page, so a real second page was only tried with 3 employees at a time.
+  - Tested: employees came back in ID order in 5 identical calls. No list gives a total.
+- **`$select`** (tested): works on the employee list, so tax and bank details are never sent. `GET /employee/unstructured/{id}` ignores it and sends all 145 fields.
+- **A filter EH can't use** (tested) → HTTP 500, not 400. That covers a made-up field, and `isFinalised` on pay runs.
+- **The business-wide leave list leaves records out** (tested): `GET /leaverequest?status=Cancelled`, with and without dates, gave none while one terminated employee's own list had two. The client uses the per-employee list only.
+- **Leave balances** (tested) left out the two categories with `isBalanceUntracked: true`.
+- **The estimate for a category in days** (tested) puts days in `hours` (ADR-0004). A leave category ID that doesn't exist still gets an estimate, with null balances.
+- **Error bodies** (tested) come in three shapes: a problem object with `title` (404), `{ "message": … }` (500), and a bare JSON string (400 from a repeated decline).
+- **Create and decline through the client** (tested): see E3 and E5 in the checklist.
+- **No pay run exists** in the test business, so pay run and pay run leave responses follow the spec and test E3 part B. Their fixtures are made up.
+
 ## Read-only calls that would settle what's left
 
 1. EH Payroll: `GET https://api.yourpayroll.com.au/api/v2/business` confirms the client is on Payroll and gives `businessId`.

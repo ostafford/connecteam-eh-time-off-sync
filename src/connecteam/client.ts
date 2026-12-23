@@ -1,14 +1,9 @@
-import { ATTEMPTS, callConnecteam, type HttpConfig, message } from "./http.ts";
-import {
-  list,
-  number,
-  object,
-  readBalance,
-  readLeaveRequest,
-  readPolicyType,
-  readUser,
-} from "./read-response.ts";
-import type { Balance, LeaveRequest, PolicyType, Result, User } from "./types.ts";
+import { ATTEMPTS } from "../http.ts";
+import { list, number, object } from "../read-fields.ts";
+import { message, type Result, retryable } from "../result.ts";
+import { callConnecteam, type HttpConfig } from "./http.ts";
+import { readBalance, readLeaveRequest, readPolicyType, readUser } from "./read-response.ts";
+import type { Balance, LeaveRequest, PolicyType, User } from "./types.ts";
 
 /** The largest pages Connecteam gives. */
 const USERS_PAGE = 500;
@@ -187,11 +182,8 @@ function parse<T>(
 }
 
 function listChanged(read: number, total: number): Result<never> {
-  return {
-    outcome: "retryable",
-    reason: "list_changed",
-    status: null,
-    detail: `the list changed while it was being read: ${read} rows read, ${total} expected`,
-    retryAfterSeconds: null,
-  };
+  return retryable(
+    "list_changed",
+    `the list changed while it was being read: ${read} rows read, ${total} expected`,
+  );
 }

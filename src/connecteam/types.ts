@@ -66,33 +66,3 @@ export interface LeaveRequest {
   /** The manager who approved or denied it. */
   replyingManagerId: number | null;
 }
-
-/** Why a call that may work later didn't work now. */
-export type RetryReason =
-  /** The minute limit is used up, here or at Connecteam. */
-  | "rate_limited"
-  /** The day's calls are used up until midnight UTC. No call was made. */
-  | "daily_limit"
-  /** Connecteam answered 5xx. */
-  | "server"
-  | "timeout"
-  | "network"
-  /** The list changed while its pages were being read, so rows could be missing. */
-  | "list_changed";
-
-/**
- * What every call returns. Check `outcome`: a failure is never thrown. `detail`
- * can hold the start of Connecteam's own error text, so keep it out of messages
- * to people.
- */
-export type Result<T> =
-  | { outcome: "ok"; data: T }
-  | {
-      outcome: "retryable";
-      reason: RetryReason;
-      status: number | null;
-      detail: string;
-      /** Set when it's known that trying sooner can't work. */
-      retryAfterSeconds: number | null;
-    }
-  | { outcome: "error"; status: number | null; detail: string };

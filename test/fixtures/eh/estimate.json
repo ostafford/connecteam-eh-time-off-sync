@@ -1,0 +1,16 @@
+{
+  "leaveBalance": 0.0,
+  "approvedLeave": 0.0,
+  "availableBalance": 0.0,
+  "leaveRequired": {
+    "hours": 15.2,
+    "units": 15.2,
+    "employeeId": 501,
+    "details": [
+      "Number of week days: 2",
+      "Of those days, 0 are public holidays",
+      "Assessing 2 days at 7.6 hours per day",
+      "Leave estimate: 15.2 hours"
+    ]
+  }
+}
