@@ -35,6 +35,8 @@ The line between them: does one trigger make more than a handful of outbound API
 
 `int_MCP` answers "can Connecteam's API do X?" by testing live against the demo account, using a key in the git-ignored `~/IDP/.research.env` (template: `.research.env.example`). Its rules (pre-approved writes, what to ask about first, cleanup, labelling claims as tested or docs-only) are in `int_MCP/CLAUDE.md`. That key is for research only: never copy it into a project's `.dev.vars`, which a project fills in deliberately for its own deployment.
 
+**Exception for `connecteam-eh-time-off-sync` (2026-12-23):** its work runs in Claude Code cloud sessions, which can't read `~/IDP/.research.env`. The Connecteam demo key and the test EH Payroll key are saved as network secrets on that repo's cloud environment, and the proxy adds them to requests; send calls without an auth header. Demo and test keys only, never a client's.
+
 ## Connecteam gotchas
 
 **A send reports failure in its return value.** EH_Webhook's `ConnecteamClient` (the wrapper to reuse here) resolves `sendDirectMessage` / `sendChannelMessage` to `{ outcome: "ok" | "retryable" | "error" }` on a rate limit, 5xx or timeout instead of throwing, as any result-object wrapper does, so the code path after an unchecked `await send()` treats a lost message as delivered. Check every send's `outcome`, and write any "done" state tied to it (a de-dup claim, a "last sent" marker, a `resolved` status) only after the send reports `ok`, or release it on failure. Then surface the failure: retry the job, log it, or return an error to the caller. EH_Webhook found this unchecked in four places (#89, #94).
