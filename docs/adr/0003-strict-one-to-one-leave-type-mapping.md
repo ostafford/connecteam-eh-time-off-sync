@@ -1,0 +1,8 @@
+# Leave types map strictly one-to-one, configured per client
+
+Each synced Connecteam time-off policy type maps to exactly one EH leave category, and no EH category is used twice. The mapping is per-client config, set at setup and never inferred from names. Many-to-one was rejected. Connecteam keeps and deducts a separate balance per policy type ([docs](https://developer.connecteam.com/docs/time-off-policies-balances)), so mirroring one EH balance onto two types lets an employee book the same hours twice. Name matching was rejected because it guesses which category gets paid.
+
+## Consequences
+
+- An approved request in an unmapped Connecteam type (Unmapped leave) is never sent to EH. It raises an admin alert instead. Balances of unmapped EH categories are not mirrored.
+- Like the other per-client data files in the playbook, the mapping file is git-ignored, gets a placeholder on install, and is refused at deploy if it's missing, invalid, a placeholder, or maps any EH category twice.
