@@ -12,5 +12,6 @@ The user chose this over polling alone, to get approvals into EH faster.
 
 - The two paths can process the same approval at the same moment. Preventing a duplicate EH leave record is left to the idempotency design, not to timing.
 - Deliveries are authenticated by comparing the `x-webhook-secret` header to our secret in constant time (the same scheme as `eh-payroll-sync`).
-- UNVERIFIED: whether a request with no linked time clock (`timeClockId` omitted) fires the webhook at all. If not, those approvals arrive via the poll, up to 5 minutes later. Rate limits for the client's Connecteam plan are also UNVERIFIED.
+- UNVERIFIED: whether a request with no linked time clock (`timeClockId` omitted) fires the webhook at all. If not, those approvals arrive via the poll, up to 5 minutes later.
 - Client guidance: approve leave at least 10 minutes before the pay run is processed.
+- **Rate limits (response headers, demo and test accounts, read 2026-12-23):** Connecteam allows 200 requests a minute and 20,000 a day; EH Payroll's limit is per second, and appears to be 5. A client's plan may differ, and other integrations may share the same allowance. Both clients must slow down to stay inside the limits, and the 5-minute poll must fit in the daily one.

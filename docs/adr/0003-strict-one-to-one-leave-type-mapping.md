@@ -6,3 +6,4 @@ Each synced Connecteam time-off policy type maps to exactly one EH leave categor
 
 - An approved request in an unmapped Connecteam type (Unmapped leave) is never sent to EH. It raises an admin alert instead. Balances of unmapped EH categories are not mirrored.
 - Like the other per-client data files in the playbook, the mapping file is git-ignored, gets a placeholder on install, and is refused at deploy if it's missing, invalid, a placeholder, or maps any EH category twice.
+- **EH categories with an untracked balance can't be mapped (decided 2026-12-23).** EH marks them `isBalanceUntracked`. With no balance to mirror or check, ADR-0021 would hold every request forever. The setup check refuses them, so their leave is Unmapped leave and is keyed by hand. The test business has two (Compassionate Leave and Paid Community Service Leave), so expect clients to have some.

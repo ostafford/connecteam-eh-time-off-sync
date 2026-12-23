@@ -2,6 +2,19 @@
 
 Issues and specs for this repo live as GitHub issues. Use the `gh` CLI for all operations.
 
+## In Claude Code cloud sessions
+
+`gh issue` and `gh pr` are blocked there (they use GraphQL). Use the REST API through `gh api` instead, with `R=repos/ostafford/connecteam-eh-time-off-sync`:
+
+- **List**: `gh api "$R/issues?state=open&per_page=100"` (includes PRs; skip items with a `pull_request` field)
+- **Read**: `gh api $R/issues/<n>` and `gh api $R/issues/<n>/comments`
+- **Create**: `gh api $R/issues -f title="..." -F body=@body.md`
+- **Edit or close**: `gh api -X PATCH $R/issues/<n> -F body=@body.md` or `-f state=closed`
+- **Comment**: `gh api $R/issues/<n>/comments -F body=@body.md`
+- **Labels**: `gh api $R/issues/<n>/labels -f 'labels[]=...'`; remove with `-X DELETE $R/issues/<n>/labels/<label>`
+
+The commands below are for sessions on your own computer.
+
 ## Conventions
 
 - **Create an issue**: `gh issue create --title "..." --body "..."`. Use a heredoc for multi-line bodies.
