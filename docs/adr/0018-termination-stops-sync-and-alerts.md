@@ -2,7 +2,7 @@
 
 Once EH shows an employee's end date (`endDate`, with `status`, on the employee in the AU OpenAPI spec, https://api.keypay.com.au/swagger-au.json):
 - The sync never creates EH leave dated after it. Such a request is held, and an Admin alert is sent. Leave on or before the end date is sent as normal.
-- Unpaid Synced leave after the end date is not declined automatically. It's reported in a Pay correction alert.
+- Unpaid Synced leave after the end date is not declined automatically. It's reported once in an Admin alert to the payroll admin (not a Pay correction alert, which is about finalised pay runs).
 - **Until the end date arrives, balances keep syncing.** From the end date on, the sync stops writing that employee's balances, and if they're still active in Connecteam, their Mirrored balance is set to 0 (decided 2026-12-22).
 - Archiving the user in Connecteam stops all syncing for them.
 
@@ -21,3 +21,4 @@ Rejected:
 - The sync reads employment status only from `GET /employee/unstructured/{id}`. The `status` in a create or update response is setup completeness (`Complete`/`Incomplete`), not employment status (tested, E3 part A).
 - EH only takes a termination reason from its own list (Voluntary cessation, Ill health, Deceased, Redundancy, Dismissal, Contract cessation, Transfer). The API can't clear a termination once it's set, and a terminated employee can't be deleted (tested, E3 part A).
 - UNVERIFIED: whether a termination processed through a pay run (`POST /payrun/{payRunId}/terminate`) sets these fields the same way. Pay-run tests are on hold.
+- Open: which time zone decides that the end date has arrived. Workers run in UTC, which is up to 11 hours behind eastern Australia. Settle it in the held-leave ticket (#9).

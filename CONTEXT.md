@@ -48,16 +48,18 @@ An approved Leave request whose Connecteam policy type has no Leave type mapping
 _Avoid_: unknown leave type
 
 **Hours check**:
-The comparison made before an EH leave record is created: EH's own hours for the request (its estimate for all-day leave, the clock-time span for a partial day) against the hours Connecteam deducted (ADR-0004). They must agree.
+The comparison made before an EH leave record is created: EH's own hours for the request (its estimate for all-day leave, the clock-time span for a partial day) against the hours Connecteam deducted (ADR-0004). They must agree, and a partial day can't be more than EH's estimate for that date.
 _Avoid_: validation, reconciliation (that's a different, later comparison)
 
 **Held leave**:
 An approved Leave request the sync has deliberately not sent to EH, for one of these reasons:
 - its Hours check failed
 - EH gave no hours for it
-- it would take the employee's EH Leave balance below zero, counting approved EH leave not yet paid (ADR-0021)
+- it would take the employee's EH Leave balance below zero, counting approved EH leave not yet paid (ADR-0021), or EH has no balance for that leave type
+- it's dated after the employee's end date in EH (ADR-0018)
+- it overlaps leave already in EH (ADR-0023)
 
-The admin is alerted once with both figures and fixes the cause: work hours in either system, the EH balance, or the request itself. Every Reconciliation poll re-checks it and sends it once the hours agree and fit. It can't be forced through (ADR-0012). Distinct from eh-payroll-sync's Held employee.
+The admin is alerted once with the reason and any figures, and fixes the cause: work hours in either system, the EH balance, the clashing EH leave, or the request itself. Every Reconciliation poll re-checks it and sends it once it passes every check. It can't be forced through (ADR-0012). Distinct from eh-payroll-sync's Held employee.
 _Avoid_: failed leave, stuck request
 
 **Reconciliation poll**:

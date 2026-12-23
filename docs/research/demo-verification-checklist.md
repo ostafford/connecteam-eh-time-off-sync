@@ -1,6 +1,6 @@
 # Demo verification checklist
 
-Facts the design rests on that the docs don't settle. Each one must be proven in the **demo** accounts (Connecteam demo, a test EH Payroll business), never a client's, before the code that depends on it is built. Record the result and date next to each item, and update the ADR it names.
+Facts the design rests on that the docs don't settle. Each one must be proven in the **demo** accounts (Connecteam demo, a test EH Payroll business), never a client's, before the code that depends on it is built. **Exception (2026-12-23):** E1 and E5 part B (which need a finalised pay run) and E6 can follow the build, but must be done before the first client goes live. Record the result and date next to each item, and update the ADR it names.
 
 ## Connecteam
 
