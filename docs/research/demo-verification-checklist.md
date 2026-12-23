@@ -70,7 +70,7 @@ Facts the design rests on that the docs don't settle. Each one must be proven in
   - **Rounding:** every figure came back exact to one decimal place (`15.20000`, `43.2`); no coarser rounding, so ADR-0004's 0.01 h tolerance stands.
   - **Response shape:** the manager estimate returns `leaveBalance`, `approvedLeave`, `availableBalance` (null for an employee with no leave template) and `leaveRequired {hours, units, details[]}`. The estimate takes **dates only, no times**, so it can't be used for partial-day leave; ADR-0004's clock-span rule for partial days stands.
   - **Not tested:** a rostered casual. The estimate didn't use rosters for anyone here; with no pattern it falls back to weekdays × `hoursPerDay`. Docs-only: nothing in the spec mentions rosters for this endpoint.
-  - **Effect on ADR-0004:** confirms it. EH leaves out public holidays and uses the employee's own work week, so Connecteam's figure will differ whenever Connecteam counts the holiday or a different day length, and those requests are held as designed.
+  - **Effect on ADR-0004:** confirms it (ADR updated 2026-12-23). EH leaves out public holidays and uses the employee's own work week, so Connecteam's figure will differ whenever Connecteam counts the holiday or a different day length, and those requests are held as designed.
   - Created: nothing.
 - [ ] **E3 (ADR-0005)** Does `automaticallyApprove: true` come back `Approved`? Is the request picked up by the next draft pay run on its own? What happens when it would take the balance negative? What happens to leave created after an employee's end date, and does `status` reliably show termination (ADR-0018)? Does a `notes` marker such as `CT:req-abc123` come back intact from `GET .../employee/{id}/leaverequest` (ADR-0011)?
 
