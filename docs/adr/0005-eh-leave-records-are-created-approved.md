@@ -13,5 +13,5 @@ Before build, verify in a demo or test EH business (never a client's), using one
 
 Results (demo test E3 part A, 2026-12-22):
 - **Comes back `Approved`: tested yes.** The test business has no EH approval workflow configured, so a business with one is still untested.
-- **Picked up by the next draft pay run: tested no** (demo test E3 part B, 2026-12-23). A draft created through the API left approved leave out, and an automatically paid employee got full ordinary hours instead. The leave has to be applied to the pay run. **NEEDS DECISION:** who applies it, the payroll admin or the sync. Drafts created in the EH UI are untested.
+- **Picked up by the next draft pay run: tested no** (demo test E3 part B, 2026-12-23). A draft created through the API left approved leave out, and an automatically paid employee got full ordinary hours instead. The leave has to be applied to the pay run. The payroll admin applies it, and the sync warns them when some is missing (ADR-0022). Drafts created in the EH UI are untested.
 - **Would take the balance negative: tested.** EH approves it with no warning (`availableBalance` −7.2). The sync now holds such leave instead (ADR-0021).

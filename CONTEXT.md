@@ -32,7 +32,7 @@ What the employee sees on their Connecteam time-off policy: the Leave balance le
 _Avoid_: CT balance (as if it were authoritative)
 
 **Committed leave**:
-Approved leave not yet paid out of the Leave balance. That's approved EH leave records not yet fully paid in a pay run, plus approved Leave requests not yet in EH (Held leave or in flight).
+Approved leave not yet paid out of the Leave balance. That's approved EH leave records not yet in a finalised pay run (leave in a draft pay run still counts), plus approved Leave requests not yet in EH (Held leave or in flight).
 _Avoid_: pending leave (in Connecteam "pending" means not yet approved), booked leave
 
 **Balance sync**:
@@ -81,7 +81,7 @@ One EH leave record's turn in a Leave request's life. The first record is Round 
 _Avoid_: version, attempt (a retry is not a new Round)
 
 **Pay correction alert**:
-The message to the payroll admin when Synced leave changes in Connecteam after EH has paid any of it. The sync changes nothing in EH; the alert names the employee, the dates, the hours paid and the hours that should have been paid.
+The message to the payroll admin when a finalised pay run and Synced leave disagree: the leave changed in Connecteam after EH paid any of it (ADR-0009), or the pay run missed the leave (ADR-0022). The sync changes nothing in EH; the alert names the employee, the dates, the hours paid and the hours that should have been paid.
 _Avoid_: Held leave (that's leave never sent), System alert
 
 **System alert**:
