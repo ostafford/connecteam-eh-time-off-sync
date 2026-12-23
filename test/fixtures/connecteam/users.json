@@ -1,0 +1,74 @@
+{
+  "data": {
+    "users": [
+      {
+        "userId": 1001,
+        "firstName": "Test",
+        "lastName": "Example",
+        "phoneNumber": "+61491570156",
+        "userType": "user",
+        "email": "person1@example.com",
+        "customFields": [
+          {
+            "customFieldId": 99001,
+            "value": "EXAMPLE-1",
+            "type": "str",
+            "name": "Example field 1"
+          },
+          {
+            "customFieldId": 99002,
+            "value": "01/01/2026",
+            "type": "date",
+            "name": "Example field 2"
+          },
+          {
+            "customFieldId": 99003,
+            "value": 1002,
+            "type": "directManager",
+            "name": "Example field 3"
+          },
+          {
+            "customFieldId": 99004,
+            "value": "01/01/1990",
+            "type": "birthday",
+            "name": "Example field 4"
+          },
+          {
+            "customFieldId": 99005,
+            "value": [
+              {
+                "id": 1,
+                "value": "Example option"
+              }
+            ],
+            "type": "dropdown",
+            "name": "Example field 5"
+          }
+        ],
+        "isArchived": false,
+        "createdAt": 1790000000,
+        "modifiedAt": 1790000000,
+        "lastLogin": 1790000000,
+        "smartGroupsIds": []
+      },
+      {
+        "userId": 1004,
+        "firstName": "Archived",
+        "lastName": "Example",
+        "phoneNumber": "+61491570157",
+        "userType": "user",
+        "customFields": [],
+        "isArchived": true,
+        "createdAt": 1790000000,
+        "modifiedAt": 1790000000,
+        "lastLogin": 1790000000,
+        "smartGroupsIds": []
+      }
+    ]
+  },
+  "paging": {
+    "offset": 2,
+    "total": 2
+  },
+  "requestId": "00000000-0000-4000-8000-000000000001"
+}

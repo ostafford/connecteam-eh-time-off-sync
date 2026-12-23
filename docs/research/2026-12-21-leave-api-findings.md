@@ -48,7 +48,7 @@ Source of truth: the official AU OpenAPI spec, https://api.keypay.com.au/swagger
 - **Requests:** `GET /time-off/v1/requests`, `POST /time-off/v1/requests`, `PUT /time-off/v1/requests/{requestId}`. **There is no DELETE and no get-by-ID.** VERIFIED: https://developer.connecteam.com/docs/time-off-requests
 - **Status values are `approved`, `pending` and `denied` only.** There's no `cancelled`. VERIFIED, same page and https://developer.connecteam.com/docs/time-off-get-time-off-requests
 - **Listing:** `startDate` and `endDate` are required (window of 365 days at most, and any overlapping request is returned). `statuses` defaults to `["approved"]`. Results are paginated, at most 100 per page. The docs page showed no `createdAt`, `updatedAt` or approver field: https://developer.connecteam.com/docs/time-off-get-time-off-requests. **Corrected 2026-12-22 (tested live, demo test C1): requests do carry `createdAt` (Unix seconds) and `replyingManagerId`. There's still no `updatedAt`.**
-- **`duration { units, amount }`** appears only on approved requests: "the amount deducted from the employee's balance", in the policy's unit, **frozen at approval time**. For all-day requests it follows the policy work schedule. VERIFIED, same page. **Corrected 2026-12-22 (tested live, demo test C2): an admin editing a part-day request's times recalculates it.** All-day requests are untested (C5).
+- **`duration { units, amount }`** appears only on approved requests: "the amount deducted from the employee's balance", in the policy's unit, **frozen at approval time**. For all-day requests it follows the policy work schedule. VERIFIED, same page. **Corrected 2026-12-22 (tested live, demo test C2): an admin editing a part-day request's times recalculates it.** All-day requests are untested (C5). **Tested live 2026-12-23:** a denied request leaves `duration` out altogether; it isn't sent as `null`, as the C2 to C4 notes have it.
 - **Partial-day requests** (`isAllDay: false`) must start and end on the same date. VERIFIED: https://developer.connecteam.com/docs/time-off-requests
 - **Webhooks:** there's no Time Off webhook. Time-off events come through the **Time Activity** webhook with `activityType: time_off`, in four cases: `user_add_request` (pending), `admin_approved_add_request`, `auto_approved_add_request`, and `admin_add` (admin created it directly).
   - Declines arrive only as the generic `admin_declined_request`.
@@ -56,6 +56,30 @@ Source of truth: the official AU OpenAPI spec, https://api.keypay.com.au/swagger
   - The payload is scoped by `timeClockId`.
   - VERIFIED: https://developer.connecteam.com/docs/time-activity-webhook-1
   - Time Activity is part of the time clock, an Operations-hub feature. Whether a client without the Operations hub can subscribe is UNVERIFIED.
+
+### Added 2026-12-23, for the client (#3)
+
+"Tested" means live, read-only, on the demo account. "Docs" means read on the page only.
+
+- **Rate limits depend on the plan** (docs: https://developer.connecteam.com/docs/rate-limiting-1): Small Business Plan 5 a minute and 100 a day, Expert 100 and 10,000, Enterprise 200 and 20,000. They're "per account, not per API key".
+- **How they're counted** (tested):
+  - Users, time-off requests, policy types and balances all share one count, and calls answered 400 or 404 count too.
+  - The minute resets on the clock minute and the day at midnight UTC. `x-ratelimit-minute-reset` and `x-ratelimit-day-reset` are Unix seconds, written like `1798070400.0`.
+  - The 400 and 404 responses carried no `x-ratelimit-*` headers.
+  - Not tested: a real 429. The docs mention no `Retry-After`.
+- **Paging** (tested): requests and users give `paging.total`; balances give only `paging.offset`. An offset past the end gives an empty page, not an error.
+- **Row order isn't always fixed** (tested, identical calls seconds apart with nobody editing):
+  - Users came back in the same order each time, by user ID.
+  - Requests are sorted by start date, latest first, and ones that start on the same day swap places.
+  - Balances have no visible order, and neighbours swap places.
+  - So pages that only touch can miss a row. The client overlaps request pages and checks the total, and asks for balances by `userIds`.
+- **Balances without `userIds`** (tested) cover everyone on the policy type, 100 per page, including about 50 people the user list doesn't return even with `userStatus=all`.
+- **Balances with 100 `userIds`** (tested, on all four policy types) returned exactly those 100 people.
+- **Users** (tested): `userStatus` accepts `active` (the default), `archived` or `all`; the largest page is 500 (docs).
+- **A range over 365 days** (tested) → HTTP 400 "Date range must not exceed 365 days".
+- **An unknown user ID** on balances (tested) → HTTP 200 with no rows.
+- **Setting a balance** returns the saved row under `data.balance` (docs: https://developer.connecteam.com/docs/time-off-policies-balances). The call itself was tested in C1.
+- **No pending request** exists on the demo account, so its shape (no `replyingManagerId`, no `duration`) is assumed.
 
 ## Read-only calls that would settle what's left
 

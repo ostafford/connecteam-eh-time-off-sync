@@ -26,12 +26,18 @@
     }
   ],
 
-  // One object per employee, so their jobs never overlap (ADR-0024).
+  // One Employee object per employee, so their jobs never overlap (ADR-0024).
+  // One CallAllowance object in all, so every job shares one count of Connecteam
+  // calls (ADR-0025).
   "durable_objects": {
-    "bindings": [{ "name": "EMPLOYEE", "class_name": "Employee" }]
+    "bindings": [
+      { "name": "EMPLOYEE", "class_name": "Employee" },
+      { "name": "CALL_ALLOWANCE", "class_name": "CallAllowance" }
+    ]
   },
   "exports": {
-    "Employee": { "type": "durable-object", "storage": "sqlite" }
+    "Employee": { "type": "durable-object", "storage": "sqlite" },
+    "CallAllowance": { "type": "durable-object", "storage": "sqlite" }
   },
 
   "queues": {
