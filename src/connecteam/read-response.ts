@@ -1,29 +1,6 @@
 /** Turns Connecteam's JSON into our types. Each function throws on a shape it doesn't expect. */
-import {
-  boolean,
-  type Fields,
-  list,
-  number,
-  object,
-  orNull,
-  string,
-  unexpected,
-} from "../read-fields.ts";
-import type {
-  Balance,
-  CustomField,
-  LeaveRequest,
-  LeaveRequestStatus,
-  Policy,
-  PolicyType,
-  User,
-} from "./types.ts";
-
-const STATUSES: readonly string[] = [
-  "approved",
-  "pending",
-  "denied",
-] satisfies LeaveRequestStatus[];
+import { boolean, list, number, object, oneOf, orNull, string } from "../read-fields.ts";
+import type { Balance, CustomField, LeaveRequest, Policy, PolicyType, User } from "./types.ts";
 
 export function readUser(value: unknown): User {
   const from = object(value, "user");
@@ -82,7 +59,7 @@ export function readLeaveRequest(value: unknown): LeaveRequest {
     id: string(from, "id"),
     userId: number(from, "userId"),
     policyTypeId: string(from, "policyTypeId"),
-    status: status(from),
+    status: oneOf(from, "status", ["approved", "pending", "denied"]),
     isAllDay: boolean(from, "isAllDay"),
     startDate: string(from, "startDate"),
     endDate: string(from, "endDate"),
@@ -93,10 +70,4 @@ export function readLeaveRequest(value: unknown): LeaveRequest {
     createdAt: number(from, "createdAt"),
     replyingManagerId: orNull(from, "replyingManagerId", number),
   };
-}
-
-function status(from: Fields): LeaveRequestStatus {
-  const value = string(from, "status");
-  if (!STATUSES.includes(value)) throw unexpected("status");
-  return value as LeaveRequestStatus;
 }

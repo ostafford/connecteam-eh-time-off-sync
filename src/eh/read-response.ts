@@ -77,7 +77,9 @@ export function readEstimate(value: unknown): LeaveEstimate {
   const from = object(estimate.leaveRequired, "leaveRequired");
   return {
     hours: orNull(from, "hours", number),
-    details: (orNull(from, "details", list) ?? []).map(String),
+    details: (orNull(from, "details", list) ?? []).map((line) =>
+      string({ details: line }, "details"),
+    ),
   };
 }
 

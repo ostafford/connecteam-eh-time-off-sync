@@ -83,7 +83,7 @@ export async function sendOnce(
     fetch: config.fetch,
     method,
     url: `${BASE_URL}/${encodeURIComponent(config.businessId)}${path}`,
-    headers: { authorization: `Basic ${btoa(`${config.apiKey}:`)}` },
+    headers: { authorization: basicAuth(config.apiKey) },
     body,
     timeoutMs,
   });
@@ -95,6 +95,7 @@ export async function sendOnce(
     await reportTooMany(config.pace, response.headers);
     return retryable("rate_limited", errorText(text), { status });
   }
+  if (status === 408) return retryable("timeout", errorText(text), { status });
   if (status >= 500) return retryable("server", errorText(text), { status });
   if (!response.ok) return { outcome: "error", status, detail: errorText(text) };
   try {
@@ -102,6 +103,11 @@ export async function sendOnce(
   } catch {
     return { outcome: "error", status, detail: "the response isn't JSON" };
   }
+}
+
+/** The key is the username, with no password. `btoa` alone throws on a character past Latin-1. */
+function basicAuth(apiKey: string): string {
+  return `Basic ${btoa(String.fromCharCode(...new TextEncoder().encode(`${apiKey}:`)))}`;
 }
 
 /** EH already answered, so a pace that can't be told is logged, not a failure. */

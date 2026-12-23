@@ -6,7 +6,7 @@ One more Durable Object, `EhCallPace`, gives every EH call a turn, whichever job
 
 - **Balance work books turns up to 5 seconds ahead, leave work up to 30.** A job turned away asks again a little later. So a big Balance sync can't hold up leave for long.
 - **It's separate from `CallAllowance` (ADR-0025).** That one says whether any of a minute or a day is left. EH has no minute or daily limit that we know of, and the question is when to call, not whether.
-- **After a 429**, no new turn starts before EH's reset time, or for a second if there isn't one. Turns already given go ahead.
+- **After a 429**, no new turn starts before EH's reset time, kept between a second and a minute away, or for a second if EH gives none. Turns already given go ahead.
 
 What happens when a call fails depends on what it does:
 
@@ -28,5 +28,6 @@ Rejected:
 
 - **4 calls a second is 240 a minute.** One read for each of 500 employees takes about 2 minutes, and more for each extra read. The Reconciliation poll (#8) and the Balance sync (#10) must be planned around that, with a cap on how many balance jobs run at once.
 - **If the pace can't be reached, no call is made**: reads and declines are retryable, and a create is `not_created`.
+- **It limits when calls start, not when they arrive.** If several answers from the pace are held up and arrive together, those calls can go over 5 in one second. EH then answers 429, which is handled like any other.
 - **Another integration should use its own API key.** Calls made with ours don't show up in the pace.
 - UNVERIFIED: what a 429 looks like. EH's docs don't say, and we didn't cause one on purpose. Treating it as "not created" rests on what the status means, not on a test.

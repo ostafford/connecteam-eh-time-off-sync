@@ -20,6 +20,7 @@ const down = () => json({ message: "Internal Server Error" }, 500);
 describe("a read that fails in a way that may pass", () => {
   it.each([
     ["5xx", down()],
+    ["408", json({}, 408)],
     ["a dropped connection", new TypeError("fetch failed")],
     ["no answer in time", "hangs" as const],
     ["429", json({}, 429)],
@@ -63,6 +64,13 @@ describe("a read that fails in a way that may pass", () => {
 });
 
 describe("a read that fails for good", () => {
+  it("includes a mistyped API key, which EH refuses rather than the client throwing", async () => {
+    const { config, pace } = setUp([json({}, 401)]);
+    const client = new EhClient({ ...config, apiKey: "key’", pace });
+    const { result } = await run(client.listLeaveBalances(501));
+    expect(result).toMatchObject({ outcome: "error", status: 401 });
+  });
+
   it.each([400, 401, 403, 404])("isn't tried again on %i", async (status) => {
     const { client, eh } = setUp([json({ message: "no" }, status)]);
     const { result } = await run(client.listLeaveBalances(501));

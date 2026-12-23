@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
-import type { Allowance, Answer, LimitHeaders, Work } from "../../src/connecteam/allowance.ts";
+import type { Allowance, Answer, LimitHeaders } from "../../src/connecteam/allowance.ts";
+import type { Work } from "../../src/http.ts";
 
 export { fakeApi as fakeConnecteam } from "./fake-api.ts";
 

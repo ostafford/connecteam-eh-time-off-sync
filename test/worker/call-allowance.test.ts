@@ -1,7 +1,8 @@
 import { evictDurableObject } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { LimitHeaders, Work } from "../../src/connecteam/allowance.ts";
+import type { LimitHeaders } from "../../src/connecteam/allowance.ts";
+import type { Work } from "../../src/http.ts";
 
 const MIDNIGHT = Date.UTC(2027, 0, 12);
 const NOON = Date.UTC(2027, 0, 11, 12, 0, 0);

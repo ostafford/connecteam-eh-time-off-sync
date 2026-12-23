@@ -13,8 +13,8 @@ export type RetryReason =
 
 /**
  * What calls to Connecteam and EH return. Check `outcome`: a failure is never
- * thrown. `detail` can hold the other system's own error text, so keep it out
- * of messages to people.
+ * thrown. `detail` can hold the other system's own error text, which could name a
+ * person, so keep it out of logs and messages.
  */
 export type Result<T> = { outcome: "ok"; data: T } | Failure;
 

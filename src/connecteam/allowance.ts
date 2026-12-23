@@ -1,7 +1,5 @@
 import type { Work } from "../http.ts";
 
-export type { Work };
-
 /** Connecteam limits calls by the minute and by the day. */
 export type LimitWindow = "minute" | "day";
 

@@ -1,8 +1,8 @@
 import { env } from "cloudflare:workers";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import type { Work } from "../../src/connecteam/allowance.ts";
 import { callAllowance } from "../../src/connecteam/call-allowance.ts";
 import { ConnecteamClient } from "../../src/connecteam/client.ts";
+import type { Work } from "../../src/http.ts";
 
 // Fixed, so the test can't straddle a minute or midnight.
 beforeEach(() => {

@@ -14,8 +14,9 @@ export interface Pace {
   /** Ask before every call. */
   takeTurn(work: Work): Promise<Turn>;
   /**
-   * EH answered 429. No new turn starts before `resetsAt` (ms), or for a second
-   * when EH doesn't say. Turns already given go ahead.
+   * EH answered 429. No new turn starts before `resetsAt` (ms), kept between
+   * a second and a minute from now; null means a second. Turns already given go
+   * ahead.
    */
   tooManyRequests(resetsAt: number | null): Promise<void>;
 }
