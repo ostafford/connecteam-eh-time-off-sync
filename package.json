@@ -1,0 +1,29 @@
+{
+  "name": "connecteam-eh-time-off-sync",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Keeps leave consistent between Connecteam and Employment Hero Payroll",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "dev": "wrangler dev --test-scheduled",
+    "test": "vitest run",
+    "types": "wrangler types --strict-vars=false",
+    "typecheck": "wrangler types --strict-vars=false && tsc -p tsconfig.json && tsc -p tsconfig.node.json",
+    "lint": "biome check --error-on-warnings .",
+    "lint:fix": "biome check --write .",
+    "deploy:config": "node scripts/deploy-config.ts",
+    "deploy": "node scripts/deploy-config.ts --check-live && wrangler deploy --config wrangler.built.jsonc"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.12",
+    "@cloudflare/vitest-plugin": "1.13.2",
+    "@types/node": "22.20.8",
+    "jsonc-parser": "3.3.1",
+    "typescript": "7.1.2",
+    "vitest": "5.1.2",
+    "wrangler": "4.177.0"
+  }
+}

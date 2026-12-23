@@ -1,0 +1,8 @@
+# Copy to .dev.vars (git-ignored) and fill in. `npm run deploy` puts these into
+# the blank wrangler.jsonc template. Back .dev.vars up: it isn't on GitHub.
+
+# This deployment's D1 database id, from `npx wrangler d1 list`.
+D1_DATABASE_ID=
+
+# The client's Employment Hero Payroll business ID (a whole number).
+EH_BUSINESS_ID=

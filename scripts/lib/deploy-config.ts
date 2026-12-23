@@ -1,0 +1,68 @@
+/**
+ * Builds the config a deploy uses: the tracked wrangler.jsonc template plus this
+ * deployment's own values from the git-ignored .dev.vars. CLAUDE.md, "Keep each
+ * deployment's values in a git-ignored file", says why.
+ *
+ * No file or network access here, so the checks can be tested without either.
+ */
+import { parseEnv } from "node:util";
+import { type ParseError, parse } from "jsonc-parser";
+
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+const NIL_UUID = "00000000-0000-0000-0000-000000000000";
+
+interface Check {
+  isValid: (value: string) => boolean;
+  /** Completes "<NAME> must be ...". */
+  mustBe: string;
+}
+
+const DATABASE_ID: Check = {
+  isValid: (value) => UUID.test(value) && value !== NIL_UUID,
+  mustBe: "the database's id from `npx wrangler d1 list`",
+};
+
+/** One check for each entry in the template's `vars`. Add a var there and its check here. */
+const VARS: Record<string, Check> = {
+  EH_BUSINESS_ID: {
+    isValid: (value) => /^[1-9]\d*$/.test(value),
+    mustBe: "the client's EH Payroll business ID, a whole number",
+  },
+};
+
+interface Template {
+  vars?: Record<string, string>;
+  d1_databases?: { binding: string; database_id: string }[];
+  [key: string]: unknown;
+}
+
+export type BuildResult =
+  | { ok: true; config: Template; databaseId: string; vars: Record<string, string> }
+  | { ok: false; problems: string[] };
+
+export function buildDeployConfig(templateText: string, devVarsText: string): BuildResult {
+  const errors: ParseError[] = [];
+  const config: Template = parse(templateText, errors, { allowTrailingComma: true });
+  if (errors.length > 0) return { ok: false, problems: ["wrangler.jsonc isn't valid JSONC"] };
+  const database = config.d1_databases?.find((d) => d.binding === "DB");
+  if (!database) return { ok: false, problems: ["wrangler.jsonc has no DB database"] };
+
+  const devVars = parseEnv(devVarsText);
+  const problems: string[] = [];
+  const read = (name: string, check: Check | undefined): string => {
+    const value = devVars[name]?.trim() ?? "";
+    if (!check) problems.push(`${name} has no check in scripts/lib/deploy-config.ts`);
+    else if (!value) problems.push(`${name} is missing. It must be ${check.mustBe}`);
+    else if (!check.isValid(value)) problems.push(`${name} must be ${check.mustBe}`);
+    return value;
+  };
+
+  const databaseId = read("D1_DATABASE_ID", DATABASE_ID);
+  const vars = Object.fromEntries(
+    Object.keys(config.vars ?? {}).map((name) => [name, read(name, VARS[name])]),
+  );
+  if (problems.length > 0) return { ok: false, problems };
+
+  database.database_id = databaseId;
+  return { ok: true, config: { ...config, vars }, databaseId, vars };
+}

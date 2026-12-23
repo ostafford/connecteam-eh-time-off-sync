@@ -1,0 +1,65 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "connecteam-eh-time-off-sync",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-23",
+  "observability": {
+    "enabled": true,
+    "traces": { "enabled": true }
+  },
+
+  // TEMPLATE: leave the per-deployment values below blank. Each deployment's own
+  // values live in the git-ignored .dev.vars, and `npm run deploy` builds
+  // wrangler.built.jsonc from this file plus .dev.vars.
+  // Never deploy this file directly. Its database_id is not a real id on purpose,
+  // so a raw `wrangler deploy` fails instead of blanking a live Worker's settings.
+  "vars": {
+    "EH_BUSINESS_ID": ""
+  },
+
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "connecteam-eh-time-off-sync",
+      "database_id": "set-D1_DATABASE_ID-in-.dev.vars",
+      "migrations_dir": "migrations"
+    }
+  ],
+
+  // One object per employee, so their jobs never overlap (ADR-0024).
+  "durable_objects": {
+    "bindings": [{ "name": "EMPLOYEE", "class_name": "Employee" }]
+  },
+  "exports": {
+    "Employee": { "type": "durable-object", "storage": "sqlite" }
+  },
+
+  "queues": {
+    "producers": [
+      { "binding": "CREATE_LEAVE_QUEUE", "queue": "eh-time-off-create-leave" },
+      { "binding": "BALANCE_SYNC_QUEUE", "queue": "eh-time-off-balance-sync" }
+    ],
+    "consumers": [
+      {
+        // Creates EH leave records. NEVER retry: a second create pays the leave
+        // twice (ADR-0011). One message per batch, so a crash touches one job only.
+        "queue": "eh-time-off-create-leave",
+        "max_batch_size": 1,
+        "max_retries": 0
+      },
+      {
+        // Overwrites Mirrored balances, so it's safe to retry. The delays are in
+        // src/retry-delay.ts.
+        "queue": "eh-time-off-balance-sync",
+        "max_batch_size": 10,
+        "max_batch_timeout": 5,
+        "max_retries": 5
+      }
+    ]
+  },
+
+  // UTC. The Reconciliation poll every 5 minutes, and the daily Balance sync at
+  // 17:07 (early morning in Australia, and off the poll's minutes).
+  // Keep in step with src/index.ts; a test checks it.
+  "triggers": { "crons": ["*/5 * * * *", "7 17 * * *"] }
+}
