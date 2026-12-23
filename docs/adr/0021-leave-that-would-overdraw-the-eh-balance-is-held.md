@@ -18,4 +18,4 @@ Rejected:
 - Each create checks against EH as it stands at that moment. Leave for one employee is sent one request at a time (ADR-0011), so two requests can't both pass against the same hours. Approved Connecteam leave not yet in EH isn't counted, because each request is checked when it's sent.
 - The check uses the same estimate call as the Hours check (ADR-0004), so it adds no extra API call.
 - Like any Held leave, it can't be forced through. An employer that allows negative leave balances has this leave held until the admin tops up the balance in EH, or edits or cancels the request in Connecteam. An override can be added later, as a new ADR, if real use needs one.
-- UNVERIFIED (demo test E1 part B): whether `availableBalance` still equals the Leave balance less unpaid approved leave once leave is partly paid. If it doesn't, compute the figure as ADR-0006 does instead.
+- **`availableBalance` is too high while leave sits in a draft pay run (tested 2026-12-23, demo test E3 part B):** it counts those hours as available until the pay run is finalised. **NEEDS DECISION.** Proposed: compute the figure with ADR-0006's corrected formula instead.
