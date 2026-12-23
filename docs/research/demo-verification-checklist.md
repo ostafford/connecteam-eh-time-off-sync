@@ -98,4 +98,13 @@ Facts the design rests on that the docs don't settle. Each one must be proven in
   - **Reference page checked 2026-12-23 (docs-only):** https://api.keypay.com.au/australia/reference/webhook.html and its Register and Test pages list only the seven endpoints and the `WebHook` fields (`description`, `id`, `isPaused`, `secret`, `webHookUri`, none described). They give no filter names, no signing scheme, no delivery payload and no retry behaviour. The Test endpoint "Tests a web hook given a registration ID and a filter string" (an optional `filter` query parameter, values not listed).
   - **To finish:** get the filter names and signing section from EH's guide (partner or developer login), then register a `[research]` webhook and use the `/test` endpoint once a receiver is approved.
 - [ ] **E5** Leave already in a finalised pay run: what do `PUT`, `DELETE` and `decline` on that leave request return?
+
+  **Partly done. Part A (unpaid leave) tested live 2026-12-23 (test EH business, one `[research]` employee, no pay run): declining works and is safe to retry. ADR-0009 and ADR-0013 updated. Part B (leave already paid) is on hold with the other pay-run tests.**
+  - Setup: 40 h Annual Leave, one auto-approved 7.6 h request for 2027-01-18. `availableBalance` 32.4.
+  - *Tested, decline:* `POST /employee/{id}/leaverequest/{id}/decline` with `{reason}` → HTTP 200, **`status: "Rejected"`** (not "Declined"). `approvedLeave` 7.6 → 0, `availableBalance` → 40. `notes` and its marker are unchanged. The response has no `reason` field, so the reason can't be read back from it.
+  - *Tested, decline again:* → **HTTP 400** "Leave request status change failed. Current status, Rejected, is the same as the new status, Rejected." Nothing changed.
+  - *Tested, re-approve:* `POST …/approve` on the `Rejected` request → HTTP 200, `status: "Approved"`, same `id`, `availableBalance` back to 32.4. So someone in EH may also be able to re-approve a record the sync declined (UI not tested).
+  - *Tested, decline after `DELETE`:* the request is `Cancelled`, and declining it → HTTP 400 "Leave request status cannot be changed from Cancelled."
+  - *Not tested:* `PUT` on unpaid leave (the sync doesn't use it), and a business with an EH leave approval workflow.
+  - Created and removed: employee `[research] E5` (E3's placeholders, `matchType=None`) and one leave request. Cleanup, *tested*: both GETs → 404, the employee list matches the one taken before. Nothing left behind.
 - [ ] **E6 (ADR-0016)** In the EH user-permissions screen: can a dedicated integration user be limited to reading employees, reading and writing leave, reading pay runs and registering webhooks, and does its API key then refuse anything else?
