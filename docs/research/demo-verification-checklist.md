@@ -46,6 +46,12 @@ Facts the design rests on that the docs don't settle. Each one must be proven in
   - **Effect on ADR-0009:** the "deleted" case can't happen, so the poll never needs to treat a missing request as a cancellation. The re-approval path is open.
   - Created: nothing new. Both C1-policy requests (2027-01-11, 2027-01-13) are now `denied`.
 
+- [ ] **C5 (ADR-0004, ADR-0012)** All-day requests; C1–C4 used part-day requests only.
+  - Does `duration` count a public holiday inside the range (such as 26 January 2027)?
+  - Does it follow the employee's own work days and hours when they're set, and the policy default otherwise?
+  - After approval, change the employee's work hours. Is `duration` recalculated by the change alone, by an admin edit, or by a decline and re-approval?
+  - Does an admin changing the dates keep the same `id` and recalculate `duration`?
+
 ## EH Payroll (test business)
 
 - [ ] **E1 (ADR-0006)** Does `leavebalances` `accruedAmount` already subtract approved, unpaid leave? Does `hoursApplied` mean hours paid in a pay run? Lead: the ESS and manager estimate endpoints (`GET /api/v2/ess/{employeeId}/leave/estimate`, `GET /api/v2/business/{businessId}/manager/{employeeId}/leaverequest/estimate`) return `leaveBalance`, `approvedLeave` and `availableBalance` (models `EssLeaveEstimate` and `ManagerLeaveEstimate` in the AU OpenAPI spec). If `availableBalance` = balance − approved, unpaid leave, it may give ADR-0006's figure directly.

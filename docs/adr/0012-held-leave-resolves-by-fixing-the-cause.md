@@ -7,5 +7,6 @@ There's no override to send it anyway. Whichever figure an override sent, Connec
 ## Consequences
 
 - Before go-live, a setup report compares every mapped employee's Connecteam work hours with their EH standard hours, so mismatches are fixed before any leave is held.
-- If demo test C2 shows that editing an approved request doesn't recalculate its frozen `duration`, the fix for a held request is to cancel it and raise it again after the work hours are corrected.
+- **Correcting work hours isn't enough on its own for a request that's already approved.** Connecteam's help says approved requests "keep their original hours, even if you change an employee's schedule later" ([help](https://help.connecteam.com/en/articles/6743822-creating-time-off-policies), read 2026-12-22). The request's `duration` has to be recalculated too, or the leave stays held.
+- **How to recalculate it:** an admin editing a part-day request's times recalculates `duration` (tested 2026-12-22, demo test C2). UNVERIFIED for all-day requests: whether an edit, or a decline and re-approval, picks up the corrected work hours (demo test C5). The held-leave alert must tell the admin the step that works, so its wording waits for C5.
 - An override can be added later, as a new ADR, if real use shows it's needed.

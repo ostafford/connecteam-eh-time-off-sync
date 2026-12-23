@@ -93,11 +93,11 @@ A message to the client's admin about something they can fix: Held leave, Unmapp
 _Avoid_: notification, System alert
 
 **Go-live snapshot**:
-The record, taken once at setup, of every Leave request already in Connecteam. Nothing in it is sent to EH automatically. Only Leave requests not in it are synced as new (ADR-0017). Distinct from eh-payroll-sync's Baseline.
+The record, taken once at setup, of every Leave request in the poll window and its status at that moment. Leave already approved in it is never sent to EH automatically; a request that was pending or denied is synced as new if it's approved later, unless EH already has leave on those dates (ADR-0017). Distinct from eh-payroll-sync's Baseline.
 _Avoid_: baseline (eh-payroll-sync uses it for something else), cutover list
 
 **Pre-existing leave**:
-An approved Leave request in the Go-live snapshot. In the leave link stage, the admin marks each one "already in EH" (linked to its EH record, then tracked as Synced leave), "send to EH" (synced as new), or "ignore". An exact single match in EH is offered as a suggestion only.
+An approved Leave request that may already be in EH from before go-live: approved in the Go-live snapshot, created before go-live but outside the snapshot's window, or overlapping leave found in EH when a snapshot request is approved later. In the leave link stage, the admin marks each one "already in EH" (linked to its EH record, then tracked as Synced leave), "send to EH" (synced as new), or "ignore". An exact single match in EH is offered as a suggestion only.
 _Avoid_: legacy leave, old leave
 
 ### People
