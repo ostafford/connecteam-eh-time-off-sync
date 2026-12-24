@@ -1,6 +1,14 @@
 /** Turns Connecteam's JSON into our types. Each function throws on a shape it doesn't expect. */
 import { boolean, list, number, object, oneOf, orNull, string } from "../read-fields.ts";
-import type { Balance, CustomField, LeaveRequest, Policy, PolicyType, User } from "./types.ts";
+import type {
+  Balance,
+  CustomField,
+  CustomFieldDefinition,
+  LeaveRequest,
+  Policy,
+  PolicyType,
+  User,
+} from "./types.ts";
 
 export function readUser(value: unknown): User {
   const from = object(value, "user");
@@ -21,6 +29,11 @@ function readCustomField(value: unknown): CustomField {
     type: string(from, "type"),
     value: from.value,
   };
+}
+
+export function readCustomFieldDefinition(value: unknown): CustomFieldDefinition {
+  const from = object(value, "customField");
+  return { id: number(from, "id"), name: string(from, "name"), type: string(from, "type") };
 }
 
 export function readPolicyType(value: unknown): PolicyType {

@@ -308,3 +308,44 @@ describe("balances", () => {
     expect(connecteam.sent).toEqual([]);
   });
 });
+
+describe("listing custom fields", () => {
+  const fields = (from: number, to: number) =>
+    Array.from({ length: to - from + 1 }, (_, i) => ({
+      id: from + i,
+      name: `Field ${from + i}`,
+      type: "str",
+    }));
+  const page = (customFields: unknown[]) => json({ data: { customFields }, paging: { offset: 0 } });
+
+  it("reads each field's ID, name and type", async () => {
+    const connecteam = fakeConnecteam(json(recorded("custom-fields")));
+    expect(await clientFor(connecteam).listCustomFields()).toEqual({
+      outcome: "ok",
+      data: [
+        { id: 99001, name: "Example field 1", type: "str" },
+        { id: 99002, name: "Example field 2", type: "date" },
+        { id: 99005, name: "Example field 5", type: "dropdown" },
+      ],
+    });
+    expect(connecteam.sent[0]?.path).toBe("https://api.connecteam.com/users/v1/custom-fields");
+  });
+
+  it("follows every page, because Connecteam gives no total", async () => {
+    const connecteam = fakeConnecteam(page(fields(1, 100)), page(fields(101, 130)));
+    const result = await clientFor(connecteam).listCustomFields();
+    expect(result.outcome === "ok" && result.data.map((field) => field.id)).toEqual(
+      Array.from({ length: 130 }, (_, i) => i + 1),
+    );
+    expect(connecteam.sent.map((c) => [c.query.get("limit"), c.query.get("offset")])).toEqual([
+      ["100", "0"],
+      ["100", "100"],
+    ]);
+  });
+
+  it("fails the whole list when a later page fails", async () => {
+    const connecteam = fakeConnecteam(page(fields(1, 100)), json({}, 403));
+    const result = await clientFor(connecteam).listCustomFields();
+    expect(result).toMatchObject({ outcome: "error", status: 403 });
+  });
+});

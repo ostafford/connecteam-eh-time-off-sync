@@ -3,33 +3,16 @@
  * reads. A system that can't be read in full is a problem, never a pass.
  */
 import { parseEnv } from "node:util";
-import type { Allowance } from "../../src/connecteam/allowance.ts";
 import { ConnecteamClient } from "../../src/connecteam/client.ts";
 import type { PolicyType } from "../../src/connecteam/types.ts";
 import { EhClient } from "../../src/eh/client.ts";
-import type { Pace } from "../../src/eh/pace.ts";
 import type { LeaveCategory } from "../../src/eh/types.ts";
 import type { PairToCheck } from "../../src/leave-types.ts";
-import type { Failure, Result } from "../../src/result.ts";
-import { type Check, EH_BUSINESS_ID, readValue } from "./deploy-config.ts";
+import type { Result } from "../../src/result.ts";
+import { EH_BUSINESS_ID, readValue } from "./deploy-config.ts";
+import { API_KEY, allowance, failureReason, pace } from "./setup-clients.ts";
 
-const API_KEY: Check = { isValid: () => true, mustBe: "the API key made for this integration" };
 const COPY_ID = "Copy the ID from `npm run check:leave-types`.";
-
-/**
- * Stand-ins for the counters the Worker's jobs share, which only exist inside a
- * Worker. One run makes a handful of calls, so there's nothing to count, only
- * EH's calls to space out. After a 429 the clients wait 1 s, then 4 s.
- */
-const allowance: Allowance = {
-  take: async () => ({ allowed: true }),
-  report: async () => {},
-  tooManyRequests: async () => null,
-};
-const pace: Pace = {
-  takeTurn: async () => ({ given: true, waitMs: 250 }),
-  tooManyRequests: async () => {},
-};
 
 /** `listing` is both systems' names and IDs, for a person to choose pairs from. */
 export async function checkLeaveTypesLive(
@@ -143,17 +126,8 @@ function read<T>(
 ): T | null {
   if (result === null) return null; // Never asked: its key is missing, which is already a problem.
   if (result.outcome === "ok") return result.data;
-  problems.push(problem(reason(result)));
+  problems.push(problem(failureReason(result)));
   return null;
-}
-
-/** Leaves out `detail`, which can hold the other system's own text. */
-function reason(failure: Failure): string {
-  if (failure.status === 200) return "its answer couldn't be understood";
-  if (failure.status !== null) return `it answered ${failure.status}`;
-  return failure.outcome === "retryable" && failure.reason === "timeout"
-    ? "it didn't answer in time"
-    : "it couldn't be reached";
 }
 
 function listPolicyTypes(policyTypes: PolicyType[]): string[] {

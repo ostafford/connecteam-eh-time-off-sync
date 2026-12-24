@@ -14,7 +14,8 @@
   // Never deploy this file directly. Its database_id is not a real id on purpose,
   // so a raw `wrangler deploy` fails instead of blanking a live Worker's settings.
   "vars": {
-    "EH_BUSINESS_ID": ""
+    "EH_BUSINESS_ID": "",
+    "PAYROLL_ID_SOURCE": ""
   },
 
   "d1_databases": [

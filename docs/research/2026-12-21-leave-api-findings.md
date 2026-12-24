@@ -111,6 +111,16 @@ All tested live with `npm run check:leave-types`, read-only, on the Connecteam d
 - **Not tested live:** a policy type that mixes good and bad policies, and one with no policies. Those tests use made-up responses.
 - **Not tested:** what `accrualType` a policy whose limit is "managed in another system" reports. If it's `fixed`, only the confirmation by hand catches it: that option has no "Limit negative balance" setting (C1).
 
+### Added 2026-12-24, for matching employees (#6)
+
+All tested live, read-only, on the Connecteam demo account and the test EH business.
+
+- **Custom field definitions:** `GET /users/v1/custom-fields` gives each field's `id`, `name` and `type`, 10 a page by default. `paging` has only an `offset`, no total. `limit` 100 and 500 were accepted, and two pages of 20 gave the same 38 fields in the same order as one page.
+- **A blank field is left off the profile.** Across 105 users, no text field was empty or null: anyone without an answer didn't have the field. So a run can't tell a blank field from a deleted one for one person, only when nobody has it.
+- **Matching on the CT User ID:** 105 users and 11 EH employees gave 10 matched, 94 with no EH employee and 1 archived.
+- **Matching on a text field nobody uses for Payroll IDs:** 9 blank, 95 with no EH employee, 1 archived. A date field and a made-up field ID were both refused.
+- **Made-up data only:** a duplicate on either side, IDs that differ in capitals, spaces or zeros, a match to a Terminated or Incomplete employee, and an archived user sharing an active user's ID. Neither account has these.
+
 ## Read-only calls that would settle what's left
 
 1. EH Payroll: `GET https://api.yourpayroll.com.au/api/v2/business` confirms the client is on Payroll and gives `businessId`.

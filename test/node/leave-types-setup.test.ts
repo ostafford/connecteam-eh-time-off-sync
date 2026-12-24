@@ -15,7 +15,9 @@ import { LEAVE_TYPES_FILE } from "../../src/leave-types.ts";
 
 const EXAMPLE = "clients/_example/leave-types.json";
 const FIXTURE = "test/fixtures/leave-types.json";
-const DEV_VARS = "D1_DATABASE_ID=3f2b8c1e-7a4d-4e9b-9c55-0d1e2f3a4b5c\nEH_BUSINESS_ID=12345\n"; // made up
+// Made up.
+const DEV_VARS =
+  "D1_DATABASE_ID=3f2b8c1e-7a4d-4e9b-9c55-0d1e2f3a4b5c\nEH_BUSINESS_ID=12345\nPAYROLL_ID_SOURCE=ct-user-id\n";
 
 /** A folder of its own, so no test reads or changes this clone's mapping. */
 let folder: string;
@@ -114,5 +116,11 @@ it("npm run check:leave-types fails when it can't check, and lists every reason"
   const { status, output } = node("scripts/check-leave-types.ts");
   expect(output).toMatch(/\.dev\.vars not found/);
   expect(output).toMatch(/leave-types\.json not found/);
+  expect(status).toBe(1);
+});
+
+it("npm run check:payroll-id fails when there's no .dev.vars", () => {
+  const { status, output } = node("scripts/check-payroll-id.ts");
+  expect(output).toMatch(/\.dev\.vars not found/);
   expect(status).toBe(1);
 });
