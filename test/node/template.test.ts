@@ -33,6 +33,6 @@ describe("wrangler.jsonc", () => {
 it("git tracks no file that holds a deployment's values", () => {
   const tracked = execFileSync("git", ["ls-files"], { encoding: "utf8" }).split("\n");
   const holdsValues =
-    /(^|\/)(\.dev\.vars|\.env|\.research\.env)(\.(?!example$).+)?$|wrangler\.built\.jsonc$/;
+    /(^|\/)(\.dev\.vars|\.env|\.research\.env)(\.(?!example$).+)?$|wrangler\.built\.jsonc$|^clients\/(?!_example\/)/;
   expect(tracked.filter((file) => holdsValues.test(file))).toEqual([]);
 });

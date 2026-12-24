@@ -9,6 +9,10 @@
 *.pem
 *.key
 
+# This client's own data, like .dev.vars. `npm install` copies in the example
+# when it's missing, and a deploy refuses that. Back it up: it isn't on GitHub.
+clients/self/
+
 # Wrangler: local state and the config built from template + .dev.vars
 .wrangler/
 wrangler.built.jsonc
