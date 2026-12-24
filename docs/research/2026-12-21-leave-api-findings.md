@@ -104,10 +104,11 @@ Source of truth: the official AU OpenAPI spec, https://api.keypay.com.au/swagger
 
 All tested live with `npm run check:leave-types`, read-only, on the Connecteam demo account and the test EH business.
 
-- **The demo account has no policy type that passes.** Its four types are: hours and unlimited (two policies), hours and unlimited, days and unlimited, days and fixed. The check refused all four.
+- **None of the demo account's own policy types passes.** The four are: hours and unlimited (two policies), hours and unlimited, days and unlimited, days and fixed. The check refused all four.
 - **The test business's 12 leave categories:** 6 in hours with a balance, 1 in hours without, 3 in days with a balance, 1 in days without, and 1 in weeks. The check refused each kind except the first.
+- **A pair that passes:** policy type `[research] #5`, made for this test in the UI with a limit, hours, fixed accrual of 0 and "Limit negative balance" on at 0, paired with an EH category in hours. It passed with its policy confirmed, and was refused without. The same policy reported `accrualType: "hourly"` before its accrual was switched to fixed, and was refused.
 - **A wrong EH business ID** → HTTP 404 on `GET /business/{id}/leavecategory`.
-- **Not tested live:** a policy type that passes, `hourly` accrual, a policy type that mixes good and bad policies, and one with no policies. Those tests use made-up responses.
+- **Not tested live:** a policy type that mixes good and bad policies, and one with no policies. Those tests use made-up responses.
 - **Not tested:** what `accrualType` a policy whose limit is "managed in another system" reports. If it's `fixed`, only the confirmation by hand catches it: that option has no "Limit negative balance" setting (C1).
 
 ## Read-only calls that would settle what's left
