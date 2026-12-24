@@ -62,24 +62,23 @@ export class ConnecteamClient {
 
   /**
    * Every custom field the account has, whoever has filled it in. For the setup
-   * check. Connecteam gives no total, so the last page is the first short one.
+   * check. Connecteam gives no total, so it reads until a page brings nothing new.
    */
   async listCustomFields(): Promise<Result<CustomFieldDefinition[]>> {
     const giveUpAt = Date.now() + METHOD_MS;
-    const fields: CustomFieldDefinition[] = [];
+    const fields = new Map<number, CustomFieldDefinition>();
     for (;;) {
-      const query = { limit: CUSTOM_FIELDS_PAGE, offset: fields.length };
-      const response = await this.#call(
-        "GET",
-        withQuery("/users/v1/custom-fields", query),
-        giveUpAt,
-      );
-      const page = parse(response, (data) =>
+      const before = fields.size;
+      const url = withQuery("/users/v1/custom-fields", {
+        limit: CUSTOM_FIELDS_PAGE,
+        offset: before,
+      });
+      const page = parse(await this.#call("GET", url, giveUpAt), (data) =>
         list(data, "customFields").map(readCustomFieldDefinition),
       );
       if (page.outcome !== "ok") return page;
-      fields.push(...page.data);
-      if (page.data.length < CUSTOM_FIELDS_PAGE) return { outcome: "ok", data: fields };
+      for (const field of page.data) fields.set(field.id, field);
+      if (fields.size === before) return { outcome: "ok", data: [...fields.values()] };
     }
   }
 

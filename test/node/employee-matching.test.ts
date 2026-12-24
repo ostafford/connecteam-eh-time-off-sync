@@ -223,6 +223,11 @@ describe("lists that can't be trusted: nobody is judged", () => {
     });
   });
 
+  it("but doesn't look for the chosen field when every user is archived", () => {
+    const archived = withField(1001, undefined, { isArchived: true });
+    expect(match([archived], people, BY_FIELD)).toEqual({ 1001: { outcome: "archived" } });
+  });
+
   it("but judges a business whose employees have no External IDs yet", () => {
     expect(match([user(1001)], [employee(501, null)])).toMatchObject({
       1001: { reason: "no_employee" },

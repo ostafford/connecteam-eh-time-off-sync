@@ -4,9 +4,9 @@
  * Leave type mapping and Payroll ID setting.
  *
  *   npm run deploy:config   build it and check the values and the mapping's file
- *   npm run deploy          the same, then check the mapping and the Payroll ID
- *                           setting against Connecteam and EH, then the
- *                           Cloudflare account, then deploy
+ *   npm run deploy          the same, then check the mapping against Connecteam
+ *                           and EH, the Payroll ID setting against Connecteam,
+ *                           then the Cloudflare account, then deploy
  *
  * On any problem it exits 1 and leaves no built config behind to deploy by hand.
  */

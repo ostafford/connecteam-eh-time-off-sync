@@ -15,7 +15,7 @@ EH_BUSINESS_ID=
 # With a field, anyone who has it blank isn't synced.
 PAYROLL_ID_SOURCE=
 
-# This integration's own API keys. The setup checks read both systems with them.
-# They're never printed or put into the built config.
+# This integration's own API keys. The setup checks read Connecteam and EH
+# with them. They're never printed or put into the built config.
 CONNECTEAM_API_KEY=
 EH_API_KEY=
