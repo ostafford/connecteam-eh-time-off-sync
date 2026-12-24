@@ -1,7 +1,7 @@
 /**
  * Writes wrangler.built.jsonc, the config every deploy uses, from the
- * wrangler.jsonc template plus .dev.vars, and checks the Leave type mapping that
- * is built into the Worker.
+ * wrangler.jsonc template plus .dev.vars, and checks this client's
+ * Leave type mapping.
  *
  *   npm run deploy:config   build it and check the values and the mapping's file
  *   npm run deploy          the same, then check the mapping against Connecteam
@@ -11,10 +11,11 @@
  */
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { LEAVE_TYPES_FILE } from "../src/leave-types.ts";
 import { checkLive } from "./lib/check-live.ts";
 import { buildDeployConfig } from "./lib/deploy-config.ts";
-import { checkLeaveTypesFile, LEAVE_TYPES_FILE } from "./lib/leave-types-file.ts";
-import { checkLeaveTypesLive, passed } from "./lib/leave-types-live.ts";
+import { checkLeaveTypesFile } from "./lib/leave-types-file.ts";
+import { checkLeaveTypesLive, passMessage } from "./lib/leave-types-live.ts";
 
 const BUILT_CONFIG = "wrangler.built.jsonc";
 
@@ -60,7 +61,7 @@ writeFileSync(BUILT_CONFIG, `${JSON.stringify(built.config, null, 2)}\n`);
 console.log(`✓ ${BUILT_CONFIG} written from .dev.vars`);
 
 if (checkingLive) {
-  for (const line of passed(mapping.pairs)) console.log(line);
+  for (const line of passMessage(mapping.pairs)) console.log(line);
   const live = checkLive(built, wrangler);
   if (!live.ok) stop(live.problems);
   for (const note of live.notes) console.log(`! ${note}`);

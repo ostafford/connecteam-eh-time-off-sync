@@ -73,7 +73,7 @@ export async function checkLeaveTypesLive(
 }
 
 /** What to print when nothing is wrong. It says what the check can't see. */
-export function passed(pairs: PairToCheck[]): string[] {
+export function passMessage(pairs: PairToCheck[]): string[] {
   return [
     `✓ Leave type mapping: ${pairs.length} checked against Connecteam and EH`,
     "! Connecteam's API doesn't show the accrual amount or the negative balance limit. If a mapped policy has changed since you confirmed it, check again that accrual is 0 hours per cycle and \"Limit negative balance\" is on at 0 hours.",

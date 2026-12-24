@@ -1,4 +1,4 @@
-// Runs after npm install. The Worker imports clients/self/leave-types.json, which
+// Runs after npm install. src/leave-type-mapping.ts imports clients/self/leave-types.json, which
 // git ignores, so a fresh clone gets the example to build, test and type check
 // with. It never replaces a file that's there, and a deploy refuses the example.
 import { constants, copyFileSync, existsSync, mkdirSync } from "node:fs";

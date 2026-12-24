@@ -1,7 +1,5 @@
 /** The checks on the Leave type mapping that need only the file. */
-import { type PairToCheck, readLeaveTypes } from "../../src/leave-types.ts";
-
-export const LEAVE_TYPES_FILE = "clients/self/leave-types.json";
+import { LEAVE_TYPES_FILE, type PairToCheck, readLeaveTypes } from "../../src/leave-types.ts";
 
 /** Takes the file's text, or undefined when there's no file. */
 export function checkLeaveTypesFile(text: string | undefined): {
@@ -16,11 +14,7 @@ export function checkLeaveTypesFile(text: string | undefined): {
   } catch (error) {
     return refuse(`isn't valid JSON: ${error instanceof Error ? error.message : error}`);
   }
-  const { pairs, problems } = readLeaveTypes(file);
-  return {
-    pairs,
-    problems: problems.map((one) => (one.startsWith("Pair ") ? one : `${LEAVE_TYPES_FILE} ${one}`)),
-  };
+  return readLeaveTypes(file);
 }
 
 function refuse(problem: string) {

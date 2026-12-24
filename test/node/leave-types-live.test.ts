@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { checkLeaveTypesFile } from "../../scripts/lib/leave-types-file.ts";
-import { checkLeaveTypesLive, passed } from "../../scripts/lib/leave-types-live.ts";
+import { checkLeaveTypesLive, passMessage } from "../../scripts/lib/leave-types-live.ts";
 import { json, run } from "./fake-api.ts";
 
 const FIXTURE = readFileSync("test/fixtures/leave-types.json", "utf8");
@@ -268,7 +268,7 @@ it("lists both systems' names and IDs to choose from, without pairing any", asyn
 
 it("says on a pass what only a person can check", () => {
   const { pairs } = checkLeaveTypesFile(FIXTURE);
-  expect(passed(pairs).join("\n")).toMatch(
+  expect(passMessage(pairs).join("\n")).toMatch(
     /accrual is 0 hours per cycle.*"Limit negative balance"/,
   );
 });

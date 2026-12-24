@@ -8,7 +8,8 @@ export interface LeaveTypePair {
 }
 
 /**
- * This client's Leave type mapping, built into the Worker at deploy. An approved
+ * This client's Leave type mapping, bundled with whatever Worker code imports
+ * this. The leave sync (#8) is the first that will. An approved
  * request whose policy type isn't in it is Unmapped leave. Throws on a file the
  * deploy script would refuse, the placeholder included.
  */

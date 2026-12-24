@@ -7,8 +7,9 @@
  * Exits 1 on any problem, including a system it couldn't read.
  */
 import { existsSync, readFileSync } from "node:fs";
-import { checkLeaveTypesFile, LEAVE_TYPES_FILE } from "./lib/leave-types-file.ts";
-import { checkLeaveTypesLive, passed } from "./lib/leave-types-live.ts";
+import { LEAVE_TYPES_FILE } from "../src/leave-types.ts";
+import { checkLeaveTypesFile } from "./lib/leave-types-file.ts";
+import { checkLeaveTypesLive, passMessage } from "./lib/leave-types-live.ts";
 
 const text = (path: string) => (existsSync(path) ? readFileSync(path, "utf8") : undefined);
 
@@ -24,4 +25,4 @@ if (devVars === undefined) {
 
 for (const problem of problems) console.error(`✗ ${problem}`);
 if (problems.length > 0) process.exit(1);
-for (const line of passed(pairs)) console.log(line);
+for (const line of passMessage(pairs)) console.log(line);

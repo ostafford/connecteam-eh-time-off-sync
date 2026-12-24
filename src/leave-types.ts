@@ -3,8 +3,16 @@
  * read it here, so they can't disagree on what a good file is.
  */
 
-/** Every ID in the placeholder that `npm install` copies in starts with this. */
+export const LEAVE_TYPES_FILE = "clients/self/leave-types.json";
+
+/**
+ * Each Connecteam ID in the placeholder that `npm install` copies in starts with
+ * this. Its EH ID is 0, which is never a real one. So it's refused until every
+ * ID is replaced, not only the first.
+ */
 const EXAMPLE = "example-";
+const STILL_EXAMPLE =
+  "still has the example's ID. Replace it with a real one from `npm run check:leave-types`.";
 
 export interface PairToCheck {
   /** `Pair 2 ("Annual" → "Annual Leave")`, for messages. */
@@ -19,10 +27,11 @@ export interface PairToCheck {
  * With no problems, both sides of every pair are there.
  */
 export function readLeaveTypes(file: unknown): { pairs: PairToCheck[]; problems: string[] } {
-  if (!isObject(file) || !Array.isArray(file.pairs) || file.pairs.length === 0)
-    return { pairs: [], problems: ['has no pairs. Add at least one to "pairs".'] };
-
-  const problems = unknownFields(file, ["pairs"]);
+  const problems = isObject(file) ? unknownFields(file, ["pairs"], `${LEAVE_TYPES_FILE}: `) : [];
+  if (!isObject(file) || !Array.isArray(file.pairs) || file.pairs.length === 0) {
+    problems.push(`${LEAVE_TYPES_FILE} has no pairs. Add at least one to "pairs".`);
+    return { pairs: [], problems };
+  }
   const pairs = file.pairs.map((value: unknown, index) => {
     const label = labelOf(value, index + 1);
     const add = (found: string[]) => problems.push(...found.map((one) => `${label}: ${one}`));
@@ -64,16 +73,14 @@ function readConnecteam(value: unknown): { side: PairToCheck["connecteam"]; prob
   );
 
   const { policyTypeId, confirmedPolicyIds = [] } = value;
-  const usable = isText(policyTypeId) && !policyTypeId.startsWith(EXAMPLE);
-  if (!isText(policyTypeId))
+  const confirmed = Array.isArray(confirmedPolicyIds) && confirmedPolicyIds.every(isId);
+  const usable = isId(policyTypeId) && !policyTypeId.startsWith(EXAMPLE);
+  if (!isId(policyTypeId))
     problems.push("connecteam.policyTypeId must be the policy type's ID, in quotes.");
-  else if (!usable)
-    problems.push(
-      "still has the example's ID. Replace it with a real one from `npm run check:leave-types`.",
-    );
+  else if (!usable || (confirmed && confirmedPolicyIds.some((id) => id.startsWith(EXAMPLE))))
+    problems.push(STILL_EXAMPLE);
   if (!isText(value.name))
     problems.push("connecteam.name must be the policy type's name in Connecteam.");
-  const confirmed = Array.isArray(confirmedPolicyIds) && confirmedPolicyIds.every(isText);
   if (!confirmed)
     problems.push("connecteam.confirmedPolicyIds must be a list of policy IDs, each in quotes.");
 
@@ -92,7 +99,7 @@ function readEh(value: unknown): { side: PairToCheck["eh"]; problems: string[] }
 
   const { leaveCategoryId } = value;
   const usable = isWholeNumber(leaveCategoryId);
-  if (!usable) problems.push("eh.leaveCategoryId must be a whole number, without quotes.");
+  if (!usable) problems.push("eh.leaveCategoryId must be a whole number over 0, without quotes.");
   if (!isText(value.name)) problems.push("eh.name must be the leave category's name in EH.");
   const side = usable && { leaveCategoryId, name: isText(value.name) ? value.name : null };
   return { side: side || null, problems };
@@ -122,6 +129,10 @@ function isObject(value: unknown): value is Record<string, unknown> {
 
 function isText(value: unknown): value is string {
   return typeof value === "string" && value.trim() !== "";
+}
+
+function isId(value: unknown): value is string {
+  return isText(value) && value === value.trim();
 }
 
 function isWholeNumber(value: unknown): value is number {

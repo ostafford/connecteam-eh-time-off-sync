@@ -51,8 +51,22 @@ describe("the leave type mapping file", () => {
     expect(checkLeaveTypesFile(example).problems).toEqual([
       'Pair 1 ("Annual Leave" → "Annual Leave"): still has the example\'s ID. ' +
         "Replace it with a real one from `npm run check:leave-types`.",
+      'Pair 1 ("Annual Leave" → "Annual Leave"): eh.leaveCategoryId must be a whole number over 0, without quotes.',
     ]);
   });
+
+  it.each(["policyTypeId", "leaveCategoryId", "confirmedPolicyIds"])(
+    "is refused while the example's %s is still there",
+    (left) => {
+      let text = readFileSync("clients/_example/leave-types.json", "utf8");
+      if (left !== "policyTypeId") text = text.replace("example-annual-leave", "type-1");
+      if (left !== "leaveCategoryId")
+        text = text.replace('"leaveCategoryId": 0', '"leaveCategoryId": 701');
+      if (left !== "confirmedPolicyIds")
+        text = text.replace("example-policy-full-time", "policy-1");
+      expect(checkLeaveTypesFile(text).problems).toHaveLength(1);
+    },
+  );
 
   it("refuses a Connecteam policy type used twice", () => {
     expect(problems(pair(), pair({ name: "Again" }, { leaveCategoryId: 702 }))).toEqual([
@@ -91,6 +105,7 @@ describe("the leave type mapping file", () => {
       pair({ confirmedPolicyId: ["p"] }),
       /connecteam\.confirmedPolicyId isn't a/,
     ],
+    ["spaces around an ID", pair({ policyTypeId: "type-1 " }), /connecteam\.policyTypeId must be/],
     ["an extra field in a pair", pair({}, {}, { note: "x" }), /note isn't a field/],
   ])("refuses %s", (_, bad, expected) => {
     expect(problems(bad)).toEqual([expect.stringMatching(expected)]);
@@ -100,6 +115,13 @@ describe("the leave type mapping file", () => {
     expect(problems({ connecteam: pair().connecteam }, 7)).toEqual([
       expect.stringMatching(/^Pair 1 .*eh must be/),
       expect.stringMatching(/^Pair 2: must be/),
+    ]);
+  });
+
+  it("points out a mistyped pairs field", () => {
+    expect(checkLeaveTypesFile('{"Pairs":[]}').problems).toEqual([
+      expect.stringMatching(/Pairs isn't a field/),
+      expect.stringMatching(/has no pairs/),
     ]);
   });
 

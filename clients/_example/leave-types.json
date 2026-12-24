@@ -6,7 +6,7 @@
         "name": "Annual Leave",
         "confirmedPolicyIds": ["example-policy-full-time"]
       },
-      "eh": { "leaveCategoryId": 1000001, "name": "Annual Leave" }
+      "eh": { "leaveCategoryId": 0, "name": "Annual Leave" }
     }
   ]
 }

@@ -11,7 +11,7 @@ import {
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { LEAVE_TYPES_FILE } from "../../scripts/lib/leave-types-file.ts";
+import { LEAVE_TYPES_FILE } from "../../src/leave-types.ts";
 
 const EXAMPLE = "clients/_example/leave-types.json";
 const FIXTURE = "test/fixtures/leave-types.json";
