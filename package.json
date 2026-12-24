@@ -8,12 +8,14 @@
     "node": ">=22.18"
   },
   "scripts": {
+    "postinstall": "node scripts/ensure-leave-types.mjs",
     "dev": "wrangler dev --test-scheduled",
     "test": "vitest run",
     "types": "wrangler types --strict-vars=false",
     "typecheck": "wrangler types --strict-vars=false && tsc -p tsconfig.json && tsc -p tsconfig.node.json",
     "lint": "biome check --error-on-warnings .",
     "lint:fix": "biome check --write .",
+    "check:leave-types": "node scripts/check-leave-types.ts",
     "deploy:config": "node scripts/deploy-config.ts",
     "deploy": "node scripts/deploy-config.ts --check-live && wrangler deploy --config wrangler.built.jsonc"
   },

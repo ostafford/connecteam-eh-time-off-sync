@@ -3,6 +3,7 @@
 - **Connecteam:** an `X-API-KEY`, one made for this integration only. Changed 2026-12-23, by the user's decision: this was an OAuth 2.0 client-credentials app limited to `users.read`, `time_off.read` and `time_off.write`.
 - **EH Payroll:** the API key (basic auth, key as the username, per the AU OpenAPI spec, https://api.keypay.com.au/swagger-au.json) of a dedicated EH user named for the integration. Everything it writes shows up in EH as the integration, not as a person.
 - **Secrets:** Worker secrets, set through the deploy script that builds the config, as the playbook describes. Webhook secrets are random for each deployment. Nothing goes in git; `.dev.vars` stays git-ignored. The runbook covers rotating each secret.
+- **The setup check's copy (decided 2026-12-24):** the check on the Leave type mapping runs on the person's computer before a deploy and can't read a Worker's secrets, so both API keys are also in `.dev.vars`. The check only reads, and never prints a key or puts one in the built config. In a cloud session whose proxy adds the keys, any text in their place works (tested in both systems). The deploy doesn't upload the keys yet: that comes with the first Worker code that uses them (#8).
 
 Rejected: an admin's personal EH key. EH's audit would show leave created by a person who didn't create it.
 

@@ -100,6 +100,16 @@ Source of truth: the official AU OpenAPI spec, https://api.keypay.com.au/swagger
 - **Create and decline through the client** (tested): see E3 and E5 in the checklist.
 - **No pay run exists** in the test business, so pay run and pay run leave responses follow the spec and test E3 part B. Their fixtures are made up.
 
+### Added 2026-12-24, for the leave type mapping check (#5)
+
+All tested live with `npm run check:leave-types`, read-only, on the Connecteam demo account and the test EH business.
+
+- **The demo account has no policy type that passes.** Its four types are: hours and unlimited (two policies), hours and unlimited, days and unlimited, days and fixed. The check refused all four.
+- **The test business's 12 leave categories:** 6 in hours with a balance, 1 in hours without, 3 in days with a balance, 1 in days without, and 1 in weeks. The check refused each kind except the first.
+- **A wrong EH business ID** → HTTP 404 on `GET /business/{id}/leavecategory`.
+- **Not tested live:** a policy type that passes, `hourly` accrual, a policy type that mixes good and bad policies, and one with no policies. Those tests use made-up responses.
+- **Not tested:** what `accrualType` a policy whose limit is "managed in another system" reports. If it's `fixed`, only the confirmation by hand catches it: that option has no "Limit negative balance" setting (C1).
+
 ## Read-only calls that would settle what's left
 
 1. EH Payroll: `GET https://api.yourpayroll.com.au/api/v2/business` confirms the client is on Payroll and gives `businessId`.

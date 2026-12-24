@@ -11,7 +11,7 @@ import { type ParseError, parse } from "jsonc-parser";
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const NIL_UUID = "00000000-0000-0000-0000-000000000000";
 
-interface Check {
+export interface Check {
   isValid: (value: string) => boolean;
   /** Completes "<NAME> must be ...". */
   mustBe: string;
@@ -22,13 +22,13 @@ const DATABASE_ID: Check = {
   mustBe: "the database's id from `npx wrangler d1 list`",
 };
 
-/** One check for each entry in the template's `vars`. Add a var there and its check here. */
-const VARS: Record<string, Check> = {
-  EH_BUSINESS_ID: {
-    isValid: (value) => /^[1-9]\d*$/.test(value),
-    mustBe: "the client's EH Payroll business ID, a whole number",
-  },
+export const EH_BUSINESS_ID: Check = {
+  isValid: (value) => /^[1-9]\d*$/.test(value),
+  mustBe: "the client's EH Payroll business ID, a whole number",
 };
+
+/** One check for each entry in the template's `vars`. Add a var there and its check here. */
+const VARS: Record<string, Check> = { EH_BUSINESS_ID };
 
 interface Template {
   vars?: Record<string, string>;
@@ -50,11 +50,9 @@ export function buildDeployConfig(templateText: string, devVarsText: string): Bu
   const devVars = parseEnv(devVarsText);
   const problems: string[] = [];
   const read = (name: string, check: Check | undefined): string => {
-    const value = devVars[name]?.trim() ?? "";
-    if (!check) problems.push(`${name} has no check in scripts/lib/deploy-config.ts`);
-    else if (!value) problems.push(`${name} is missing. It must be ${check.mustBe}`);
-    else if (!check.isValid(value)) problems.push(`${name} must be ${check.mustBe}`);
-    return value;
+    if (check) return readValue(devVars, name, check, problems) ?? "";
+    problems.push(`${name} has no check in scripts/lib/deploy-config.ts`);
+    return "";
   };
 
   const databaseId = read("D1_DATABASE_ID", DATABASE_ID);
@@ -65,4 +63,17 @@ export function buildDeployConfig(templateText: string, devVarsText: string): Bu
 
   database.database_id = databaseId;
   return { ok: true, config: { ...config, vars }, databaseId, vars };
+}
+
+/** One value from .dev.vars, or null after adding why it can't be used to `problems`. */
+export function readValue(
+  devVars: NodeJS.Dict<string>,
+  name: string,
+  check: Check,
+  problems: string[],
+): string | null {
+  const value = devVars[name]?.trim() ?? "";
+  if (value && check.isValid(value)) return value;
+  problems.push(`${name} ${value ? "" : "is missing. It "}must be ${check.mustBe}`);
+  return null;
 }

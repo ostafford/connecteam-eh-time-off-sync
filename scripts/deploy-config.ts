@@ -1,9 +1,11 @@
 /**
  * Writes wrangler.built.jsonc, the config every deploy uses, from the
- * wrangler.jsonc template plus .dev.vars.
+ * wrangler.jsonc template plus .dev.vars, and checks the Leave type mapping that
+ * is built into the Worker.
  *
- *   npm run deploy:config   build it and check the values
- *   npm run deploy          the same, then check the live account, then deploy
+ *   npm run deploy:config   build it and check the values and the mapping's file
+ *   npm run deploy          the same, then check the mapping against Connecteam
+ *                           and EH, then the Cloudflare account, then deploy
  *
  * On any problem it exits 1 and leaves no built config behind to deploy by hand.
  */
@@ -11,14 +13,21 @@ import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { checkLive } from "./lib/check-live.ts";
 import { buildDeployConfig } from "./lib/deploy-config.ts";
+import { checkLeaveTypesFile, LEAVE_TYPES_FILE } from "./lib/leave-types-file.ts";
+import { checkLeaveTypesLive, passed } from "./lib/leave-types-live.ts";
 
 const BUILT_CONFIG = "wrangler.built.jsonc";
 
 function stop(problems: string[]): never {
   rmSync(BUILT_CONFIG, { force: true });
-  for (const problem of problems) console.error(`✗ ${problem}`);
+  // A Set, because both checks below can find the same .dev.vars value missing.
+  for (const problem of new Set(problems)) console.error(`✗ ${problem}`);
   console.error("Nothing was deployed.");
   process.exit(1);
+}
+
+function text(path: string): string | undefined {
+  return existsSync(path) ? readFileSync(path, "utf8") : undefined;
 }
 
 function wrangler(args: string[]): string {
@@ -33,20 +42,31 @@ function wrangler(args: string[]): string {
 // Gone before anything can fail, so an old one is never left to deploy by hand.
 rmSync(BUILT_CONFIG, { force: true });
 
-if (!existsSync(".dev.vars")) stop([".dev.vars not found. Copy .dev.vars.example and fill it in."]);
-const built = buildDeployConfig(
-  readFileSync("wrangler.jsonc", "utf8"),
-  readFileSync(".dev.vars", "utf8"),
-);
-if (!built.ok) stop(built.problems);
+const checkingLive = process.argv.includes("--check-live");
+const devVars = text(".dev.vars");
+const built =
+  devVars === undefined
+    ? {
+        ok: false as const,
+        problems: [".dev.vars not found. Copy .dev.vars.example and fill it in."],
+      }
+    : buildDeployConfig(readFileSync("wrangler.jsonc", "utf8"), devVars);
+const mapping = checkLeaveTypesFile(text(LEAVE_TYPES_FILE));
+const problems = [...(built.ok ? [] : built.problems), ...mapping.problems];
+if (checkingLive && devVars !== undefined)
+  problems.push(...(await checkLeaveTypesLive(mapping.pairs, devVars)).problems);
+if (!built.ok || problems.length > 0) stop(problems);
 writeFileSync(BUILT_CONFIG, `${JSON.stringify(built.config, null, 2)}\n`);
 console.log(`✓ ${BUILT_CONFIG} written from .dev.vars`);
 
-if (process.argv.includes("--check-live")) {
+if (checkingLive) {
+  for (const line of passed(mapping.pairs)) console.log(line);
   const live = checkLive(built, wrangler);
   if (!live.ok) stop(live.problems);
   for (const note of live.notes) console.log(`! ${note}`);
   console.log("✓ Matches the Cloudflare account");
 } else {
-  console.log("! Not checked against the live account. `npm run deploy` does that.");
+  console.log(
+    "! Not checked against the live Cloudflare account, Connecteam or EH. `npm run deploy` does that.",
+  );
 }

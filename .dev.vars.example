@@ -1,4 +1,4 @@
-# Copy to .dev.vars (git-ignored) and fill in. `npm run deploy` puts these into
+# Copy to .dev.vars (git-ignored) and fill in. `npm run deploy` puts the IDs into
 # the blank wrangler.jsonc template. Back .dev.vars up: it isn't on GitHub.
 
 # This deployment's D1 database id, from `npx wrangler d1 list`.
@@ -6,3 +6,8 @@ D1_DATABASE_ID=
 
 # The client's Employment Hero Payroll business ID (a whole number).
 EH_BUSINESS_ID=
+
+# This integration's own API keys. The leave type check reads both systems with
+# them. They're never printed or put into the built config.
+CONNECTEAM_API_KEY=
+EH_API_KEY=

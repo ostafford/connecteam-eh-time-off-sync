@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { cloudflareTest } from "@cloudflare/vitest-plugin";
 import { parse } from "jsonc-parser";
 import { defineConfig } from "vitest/config";
@@ -15,6 +16,15 @@ export default defineConfig({
       {
         // Inside the Workers runtime, with local D1, queues and Durable Objects.
         plugins: [cloudflareTest({ wrangler: { configPath: "./wrangler.jsonc" } })],
+        resolve: {
+          alias: [
+            {
+              // Never this clone's own mapping, which may be a real client's.
+              find: /^.*\/clients\/self\/leave-types\.json$/,
+              replacement: resolve("test/fixtures/leave-types.json"),
+            },
+          ],
+        },
         test: {
           name: "worker",
           include: ["test/worker/**/*.test.ts"],
