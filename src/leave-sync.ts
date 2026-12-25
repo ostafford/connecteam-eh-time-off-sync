@@ -16,7 +16,7 @@ import { type SkippedRequest, type SkipReason, saveSkipped } from "./skipped-req
 
 /**
  * How old an unanswered Claim must be before recovery judges it. A create ends
- * within 2.5 minutes of its Claim, so none is still on its way.
+ * within 3 minutes of its Claim, so none is still on its way.
  */
 const RECOVER_AFTER_MINUTES = 10;
 /** The most messages Queues takes at once. */
@@ -94,7 +94,6 @@ async function send(claims: Claims, eh: EhClient, { leave, ehEmployeeId }: Senda
   const about = { requestId: leave.requestId, round: leave.round };
   if (result.outcome === "created") {
     await saveRecord(claims, claim, result.record);
-    log("log", "Leave created in EH", about);
   } else if (result.outcome === "unknown") {
     log("error", "No clear answer from EH; not sent again", { ...about, status: result.status });
   } else if (result.status === null) {
@@ -112,7 +111,9 @@ async function recover(claims: Claims, eh: EhClient, connecteamUserId: number): 
   for (const [ehEmployeeId, sent] of Map.groupBy(unanswered, (claim) => claim.ehEmployeeId)) {
     const records = await eh.listLeaveRecords(ehEmployeeId);
     if (records.outcome !== "ok") {
-      log("warn", "Couldn't look for unanswered leave in EH", { reason: failureReason(records) });
+      const requestIds = sent.map(({ requestId }) => requestId);
+      const reason = failureReason(records);
+      log("warn", "Couldn't look for unanswered leave in EH", { requestIds, reason });
       continue;
     }
     for (const claim of sent) {
@@ -121,6 +122,7 @@ async function recover(claims: Claims, eh: EhClient, connecteamUserId: number): 
       );
       if (!record) await flag(claims, claim, "not_found");
       else if (others.length > 0) await flag(claims, claim, "found_twice");
+      else if (await claims.hasRecord(record.id)) await flag(claims, claim, "record_taken");
       else await saveRecord(claims, claim, record);
     }
   }
@@ -128,13 +130,15 @@ async function recover(claims: Claims, eh: EhClient, connecteamUserId: number): 
 
 async function saveRecord(claims: Claims, claim: Claim, record: { id: number; status: string }) {
   const problem = record.status === "Approved" ? null : "not_approved";
-  await claims.saveRecord(claim, record.id, problem);
+  // Logged first, so EH's answer isn't lost if D1 fails.
   if (problem) logFlag(claim, problem);
+  else log("log", "Leave is in EH", { requestId: claim.requestId, round: claim.round });
+  await claims.saveRecord(claim, record.id, problem);
 }
 
 async function flag(claims: Claims, claim: Claim, why: ClaimFlag, ehStatus: number | null = null) {
+  logFlag(claim, why, ehStatus); // First, so EH's answer isn't lost if D1 fails.
   await claims.flag(claim, why, ehStatus);
-  logFlag(claim, why, ehStatus);
 }
 
 /**
@@ -152,7 +156,7 @@ async function assess(env: Env, connecteamUserId?: number): Promise<Assessment> 
   });
 
   const today = new Date(Date.now()).toISOString().slice(0, 10);
-  const requests = read(
+  const requests = dataOrStop(
     "Connecteam's Leave requests",
     await connecteam.listLeaveRequests({
       ...pollWindow(today),
@@ -179,8 +183,8 @@ async function assess(env: Env, connecteamUserId?: number): Promise<Assessment> 
       ehClient(env).listEmployees(),
     ]);
     const matches = matchEmployees(
-      read("Connecteam's users", users),
-      read("EH's employees", employees),
+      dataOrStop("Connecteam's users", users),
+      dataOrStop("EH's employees", employees),
       source,
     );
     if (matches.outcome === "unusable")
@@ -211,7 +215,7 @@ function ehClient(env: Env): EhClient {
 }
 
 /** The list, or an error that stops the run. It leaves out `detail`, which could name a person. */
-function read<T>(what: string, result: Result<T>): T {
+function dataOrStop<T>(what: string, result: Result<T>): T {
   if (result.outcome === "ok") return result.data;
   throw new Error(`${what} couldn't be read: ${failureReason(result)}`);
 }

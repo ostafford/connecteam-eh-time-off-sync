@@ -9,7 +9,7 @@ ADR-0011 says a Claim comes before every create, and that a create is never repe
 | Refused: any 4xx except 408 | Flagged `refused`, and never sent again |
 | Unclear, or the job died | Kept as it is. Recovery looks for it |
 
-**Recovery** starts once a Claim has had no answer for 10 minutes. A create ends within 2.5 minutes of its Claim, so none is still on its way. It runs in the employee's own line (ADR-0024) and lists the EH leave records of the employee the leave was sent to, who may not be who the user matches now. One record with the exact EH marker gives the Claim its ID. None is flagged `not_found`, and two or more `found_twice`. If EH can't be read, nothing is judged.
+**Recovery** starts once a Claim has had no answer for 10 minutes. A create ends within 3 minutes of its Claim, so none is still on its way. It runs in the employee's own line (ADR-0024) and lists the EH leave records of the employee the leave was sent to, who may not be who the user matches now. One record with the exact EH marker gives the Claim its ID. None is flagged `not_found`, two or more `found_twice`, and one that already belongs to another Claim `record_taken`. If EH can't be read, nothing is judged.
 
 A **flag** is for a person. The sync never acts on a flagged Claim again. [Flagged leave](../flagged-leave.md) says how to clear one.
 
@@ -28,5 +28,5 @@ Rejected:
 - **The poll reads both lists of people only when an unclaimed request passes every other check.** One that stays Unmatched, or isn't switched on, does that on every poll. The worst case is in ADR-0025 and ADR-0026.
 - **Skipped requests are a record for people, never an input.** Each poll decides again from fresh data, so fixing the cause is enough. The time a reason was first seen only moves when the reason changes, so #7 can alert once per request and reason.
 - **#9 and #21 replace `SEND_LEAVE`.** Until then, no client goes live.
-- **Logs name requests, not people.** The CT User ID can be the Payroll ID (ADR-0002), so it's left out too.
+- **Logs name requests, not people.** The CT User ID can be the Payroll ID (ADR-0002), so it's left out too. Workers traces are off for the same reason: they record calls with their URLs, which hold it. That was read in Cloudflare's docs 2026-12-25, not seen in a real trace.
 - **A job that dies between its Claim and its call ends as `not_found`**, although nothing was sent. We accept that: a person looks, and nobody is paid twice.

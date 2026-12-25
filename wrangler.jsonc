@@ -5,7 +5,9 @@
   "compatibility_date": "2026-12-23",
   "observability": {
     "enabled": true,
-    "traces": { "enabled": true }
+    // Off on purpose: a trace keeps the URL of each call, and those hold CT User
+    // IDs, which can be Payroll IDs (ADR-0027).
+    "traces": { "enabled": false }
   },
 
   // TEMPLATE: leave the per-deployment values below blank. Each deployment's own

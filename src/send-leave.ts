@@ -1,7 +1,7 @@
 /**
  * Reads SEND_LEAVE, which says what the sync may send to EH. There's no value
  * for "everything" on purpose: until #9 and #21, nothing checks the balance,
- * overlaps, end dates or the Go-live snapshot (ADR-0027).
+ * overlaps, end dates, the part-day limit or the Go-live snapshot (ADR-0027).
  */
 
 /** Completes "SEND_LEAVE must be ...". */

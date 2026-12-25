@@ -12,6 +12,8 @@ export type ClaimFlag =
   | "not_found"
   /** Two or more EH leave records have the EH marker: the leave may be paid twice. */
   | "found_twice"
+  /** The only EH leave record with the EH marker already belongs to another Claim. */
+  | "record_taken"
   /** The EH leave record exists but isn't approved. */
   | "not_approved";
 
@@ -89,6 +91,11 @@ export class Claims {
       ehStatus,
       ...key(claim),
     );
+  }
+
+  /** Whether any Claim has this EH leave record. */
+  async hasRecord(ehRecordId: number): Promise<boolean> {
+    return (await this.#run("SELECT 1 FROM claims WHERE eh_record_id = ?", ehRecordId)).length > 0;
   }
 
   /** Which of these requests have a Claim, for any Round. */

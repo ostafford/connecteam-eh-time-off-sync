@@ -52,6 +52,10 @@ Facts the design rests on that the docs don't settle. Each one must be proven in
   - After approval, change the employee's work hours. Is `duration` recalculated by the change alone, by an admin edit, or by a decline and re-approval?
   - Does an admin changing the dates keep the same `id` and recalculate `duration`?
 
+- [ ] **C6 (ADR-0027)** The whole path: one approved part-day request goes from Connecteam to one EH leave record, sent by the real Worker code in the local Workers runtime.
+  - **Dry run, tested 2026-12-25 (read-only):** with sending off, the poll read 14 requests, found 0 it could send and 3 Unmapped, and wrote nothing to either system.
+  - The real run is still to do.
+
 ## EH Payroll (test business)
 
 - [ ] **E1 (ADR-0006)** Does `leavebalances` `accruedAmount` already subtract approved, unpaid leave? Does `hoursApplied` mean hours paid in a pay run? Lead: the ESS and manager estimate endpoints (`GET /api/v2/ess/{employeeId}/leave/estimate`, `GET /api/v2/business/{businessId}/manager/{employeeId}/leaverequest/estimate`) return `leaveBalance`, `approvedLeave` and `availableBalance` (models `EssLeaveEstimate` and `ManagerLeaveEstimate` in the AU OpenAPI spec). If `availableBalance` = balance − approved, unpaid leave, it may give ADR-0006's figure directly.

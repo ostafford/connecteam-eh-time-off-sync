@@ -213,6 +213,21 @@ describe("a Claim with no answer from EH", () => {
     expect(await claimOf()).toMatchObject({ eh_record_id: null, flag: null });
   });
 
+  it("is flagged when its record already belongs to another Claim, and holds up nothing else", async () => {
+    await runCreateJob();
+    systems.requests = [{ ...REQUEST, id: "request-2" }];
+    systems.onCreate = () => new Response("", { status: 502 });
+    await runCreateJob(1001, "only:request-2");
+    // A person has put both markers on the first record.
+    for (const record of systems.records) record.notes += " CT:request-2#1";
+    passMinutes(11);
+    systems.requests = [{ ...REQUEST, id: "request-3" }];
+    systems.onCreate = (save) => Response.json(save(), { status: 201 });
+    await runCreateJob(1001, "only:request-3");
+    expect(await claimOf("request-2")).toMatchObject({ eh_record_id: null, flag: "record_taken" });
+    expect(await claimOf("request-3")).toMatchObject({ eh_record_id: 9003 });
+  });
+
   it("is looked for on the employee it was sent to, even after their External ID moves", async () => {
     loseTheAnswer();
     await runCreateJob();
@@ -263,6 +278,17 @@ describe("two runs at once", () => {
     expect(systems.creates).toHaveLength(1);
     expect(await claimOf()).toMatchObject({ eh_record_id: 9001 });
   });
+});
+
+it("logs EH's answer even when it can't be saved", async () => {
+  await env.DB.exec(
+    "CREATE TRIGGER no_updates BEFORE UPDATE ON claims BEGIN SELECT RAISE(ABORT, 'full'); END",
+  );
+  systems.onCreate = () => Response.json({}, { status: 400 });
+  await expect(runCreateJob()).rejects.toThrow();
+  expect(logged.map((line) => JSON.parse(line))).toContainEqual(
+    expect.objectContaining({ requestId: "request-1", flag: "refused", status: 400 }),
+  );
 });
 
 it("never logs a name, a Payroll ID, a note or EH's own error text", async () => {
