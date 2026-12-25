@@ -29,4 +29,5 @@ Rejected:
 - **Skipped requests are a record for people, never an input.** Each poll decides again from fresh data, so fixing the cause is enough. The time a reason was first seen only moves when the reason changes, so #7 can alert once per request and reason.
 - **#9 and #21 replace `SEND_LEAVE`.** Until then, no client goes live.
 - **Logs name requests, not people.** The CT User ID can be the Payroll ID (ADR-0002), so it's left out too. Workers traces are off for the same reason: they record calls with their URLs, which hold it. That was read in Cloudflare's docs 2026-12-25, not seen in a real trace.
+- **Losing the D1 database loses every Claim.** The sync would then create leave again for any request it may send, because it doesn't look in EH for the marker before a first create (seen in demo test C6, 2026-12-25). Until it does, set `SEND_LEAVE` to `off` before replacing or resetting the database, and only name requests you've checked aren't in EH.
 - **A job that dies between its Claim and its call ends as `not_found`**, although nothing was sent. We accept that: a person looks, and nobody is paid twice.
