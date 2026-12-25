@@ -51,10 +51,11 @@ describe("one employee's jobs", () => {
 
   it.each(["createLeave", "syncBalances"] as const)("include %s", async (job) => {
     const log: string[] = [];
-    const name = `include ${job}`;
+    const name = job === "createLeave" ? "5" : "6"; // createLeave needs a CT User ID.
     const ahead = send(name, slowJob(log, "job ahead"));
     const waiting = env.EMPLOYEE.getByName(name)
       [job]()
+      .catch(() => {}) // The template's settings are blank, so a create job stops.
       .then(() => log.push(job));
     await Promise.all([ahead, waiting]);
     expect(log).toEqual(["job ahead starts", "job ahead ends", job]);

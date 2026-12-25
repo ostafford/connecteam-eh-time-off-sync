@@ -8,9 +8,9 @@ import type { PolicyType } from "../../src/connecteam/types.ts";
 import { EhClient } from "../../src/eh/client.ts";
 import type { LeaveCategory } from "../../src/eh/types.ts";
 import type { PairToCheck } from "../../src/leave-types.ts";
-import type { Result } from "../../src/result.ts";
-import { EH_BUSINESS_ID, readValue } from "./deploy-config.ts";
-import { API_KEY, allowance, failureReason, pace } from "./setup-clients.ts";
+import { failureReason, type Result } from "../../src/result.ts";
+import { API_KEY, EH_BUSINESS_ID, readValue } from "./deploy-config.ts";
+import { allowance, pace } from "./setup-clients.ts";
 
 const COPY_ID = "Copy the ID from `npm run check:leave-types`.";
 

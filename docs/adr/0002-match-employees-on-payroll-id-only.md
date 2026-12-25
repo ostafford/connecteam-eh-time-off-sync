@@ -17,7 +17,7 @@ The sync pairs a Connecteam user with an EH Payroll employee only when EH's `ext
 
 - **A client who runs both syncs with a chosen field has one more step for each new hire.** `eh-payroll-sync` gives a new hire whose field is blank their CT User ID as External ID. They stay unmatched here until an admin types that ID into the field.
 - **Many people can be unmatched at once.** In the demo account it's 94 of 104 active users, because they have no EH employee at all. The alerts (#7) should group them, and need a way to say someone isn't in EH on purpose.
-- **A match can change when an admin changes an ID.** Synced leave should keep the EH employee ID it was sent to (#8), so a later edit goes to the same record.
+- **A match can change when an admin changes an ID.** Synced leave keeps the EH employee ID it was sent to, so a later edit goes to the same record.
 - UNVERIFIED (demo test E7): whether EH lets two employees share an External ID, and whether it can be cleared on a terminated employee, which the rehire fix needs.
 - UNVERIFIED (demo test E6): what EH lists for an API key whose user can't see every employee. If it leaves people out without an error, they look unmatched, and a duplicate could be missed.
 

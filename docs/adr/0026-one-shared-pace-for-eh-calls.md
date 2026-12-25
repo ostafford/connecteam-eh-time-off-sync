@@ -26,7 +26,7 @@ Rejected:
 
 ## Consequences
 
-- **4 calls a second is 240 a minute.** One read for each of 500 employees takes about 2 minutes, and more for each extra read. The Reconciliation poll (#8) and the Balance sync (#10) must be planned around that, with a cap on how many balance jobs run at once.
+- **4 calls a second is 240 a minute.** One read for each of 500 employees takes about 2 minutes, and more for each extra read. The Reconciliation poll (#8) and the Balance sync (#10) must be planned around that, with a cap on how many balance jobs run at once. For the poll (decided 2026-12-25): it reads EH's employees only when a request needs matching, 6 calls for 500 employees, so about 1,700 a day at worst. A create job makes about 7 calls.
 - **If the pace can't be reached, no call is made**: reads and declines are retryable, and a create is `not_created`.
 - **It limits when calls start, not when they arrive.** If several answers from the pace are held up and arrive together, those calls can go over 5 in one second. EH then answers 429, which is handled like any other.
 - **Another integration should use its own API key.** Calls made with ours don't show up in the pace.

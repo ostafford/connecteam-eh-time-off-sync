@@ -1,4 +1,5 @@
 import { DurableObject } from "cloudflare:workers";
+import { createLeaveFor } from "./leave-sync.ts";
 
 /**
  * One employee, named by Connecteam user ID. Every job that touches the
@@ -7,9 +8,9 @@ import { DurableObject } from "cloudflare:workers";
 export class Employee extends DurableObject<Env> {
   #lastJob: Promise<unknown> = Promise.resolve();
 
-  /** Creates the employee's EH leave records. Does nothing yet (#8). */
+  /** Creates the EH leave records the employee is missing. */
   createLeave(): Promise<void> {
-    return this.oneAtATime(async () => {});
+    return this.oneAtATime(() => createLeaveFor(Number(this.ctx.id.name), this.env));
   }
 
   /** Balance sync for the employee. Does nothing yet (#10). */

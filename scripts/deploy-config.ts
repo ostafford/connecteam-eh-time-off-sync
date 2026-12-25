@@ -6,7 +6,8 @@
  *   npm run deploy:config   build it and check the values and the mapping's file
  *   npm run deploy          the same, then check the mapping against Connecteam
  *                           and EH, the Payroll ID setting against Connecteam,
- *                           then the Cloudflare account, then deploy
+ *                           then the Cloudflare account, then scripts/deploy.ts
+ *                           migrates the database and deploys
  *
  * On any problem it exits 1 and leaves no built config behind to deploy by hand.
  */
@@ -14,12 +15,10 @@ import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { LEAVE_TYPES_FILE } from "../src/leave-types.ts";
 import { checkLive } from "./lib/check-live.ts";
-import { buildDeployConfig } from "./lib/deploy-config.ts";
+import { BUILT_CONFIG, buildDeployConfig } from "./lib/deploy-config.ts";
 import { checkLeaveTypesFile } from "./lib/leave-types-file.ts";
 import { checkLeaveTypesLive, passMessage } from "./lib/leave-types-live.ts";
 import { checkPayrollIdLive } from "./lib/payroll-id-live.ts";
-
-const BUILT_CONFIG = "wrangler.built.jsonc";
 
 function stop(problems: string[]): never {
   rmSync(BUILT_CONFIG, { force: true });

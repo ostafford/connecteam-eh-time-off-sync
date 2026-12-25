@@ -15,8 +15,12 @@
   // so a raw `wrangler deploy` fails instead of blanking a live Worker's settings.
   "vars": {
     "EH_BUSINESS_ID": "",
-    "PAYROLL_ID_SOURCE": ""
+    "PAYROLL_ID_SOURCE": "",
+    "SEND_LEAVE": ""
   },
+  // `npm run deploy` uploads these from .dev.vars (ADR-0016). Wrangler refuses to
+  // deploy without them.
+  "secrets": { "required": ["CONNECTEAM_API_KEY", "EH_API_KEY"] },
 
   "d1_databases": [
     {
@@ -54,8 +58,10 @@
       {
         // Creates EH leave records. NEVER retry: a second create pays the leave
         // twice (ADR-0011). One message per batch, so a crash touches one job only.
+        // Five at once at most, because each reads both full lists of people.
         "queue": "eh-time-off-create-leave",
         "max_batch_size": 1,
+        "max_concurrency": 5,
         "max_retries": 0
       },
       {

@@ -8,6 +8,9 @@
 import { parseEnv } from "node:util";
 import { type ParseError, parse } from "jsonc-parser";
 import { PAYROLL_ID_SOURCE_MUST_BE, readPayrollIdSource } from "../../src/payroll-id-source.ts";
+import { readSendLeave, SEND_LEAVE_MUST_BE } from "../../src/send-leave.ts";
+
+export const BUILT_CONFIG = "wrangler.built.jsonc";
 
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const NIL_UUID = "00000000-0000-0000-0000-000000000000";
@@ -33,17 +36,35 @@ export const PAYROLL_ID_SOURCE: Check = {
   mustBe: PAYROLL_ID_SOURCE_MUST_BE,
 };
 
+const SEND_LEAVE: Check = {
+  isValid: (value) => readSendLeave(value) !== null,
+  mustBe: SEND_LEAVE_MUST_BE,
+};
+
+export const API_KEY: Check = {
+  isValid: () => true,
+  mustBe: "the API key made for this integration",
+};
+
 /** One check for each entry in the template's `vars`. Add a var there and its check here. */
-const VARS: Record<string, Check> = { EH_BUSINESS_ID, PAYROLL_ID_SOURCE };
+const VARS: Record<string, Check> = { EH_BUSINESS_ID, PAYROLL_ID_SOURCE, SEND_LEAVE };
 
 interface Template {
   vars?: Record<string, string>;
+  secrets?: { required?: string[] };
   d1_databases?: { binding: string; database_id: string }[];
   [key: string]: unknown;
 }
 
 export type BuildResult =
-  | { ok: true; config: Template; databaseId: string; vars: Record<string, string> }
+  | {
+      ok: true;
+      config: Template;
+      databaseId: string;
+      vars: Record<string, string>;
+      /** The API keys, which aren't in `config`: never print them or write them to a file. */
+      secrets: Record<string, string>;
+    }
   | { ok: false; problems: string[] };
 
 export function buildDeployConfig(templateText: string, devVarsText: string): BuildResult {
@@ -65,10 +86,13 @@ export function buildDeployConfig(templateText: string, devVarsText: string): Bu
   const vars = Object.fromEntries(
     Object.keys(config.vars ?? {}).map((name) => [name, read(name, VARS[name])]),
   );
+  const secrets = Object.fromEntries(
+    (config.secrets?.required ?? []).map((name) => [name, read(name, API_KEY)]),
+  );
   if (problems.length > 0) return { ok: false, problems };
 
   database.database_id = databaseId;
-  return { ok: true, config: { ...config, vars }, databaseId, vars };
+  return { ok: true, config: { ...config, vars }, databaseId, vars, secrets };
 }
 
 /** One value from .dev.vars, or null after adding why it can't be used to `problems`. */

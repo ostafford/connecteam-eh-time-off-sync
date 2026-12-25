@@ -67,11 +67,11 @@ The scheduled listing of every Connecteam Leave request (all statuses) in a roll
 _Avoid_: sync job, cron
 
 **Synced leave**:
-A Leave request that has an EH leave record, together with the details last sent for it (dates, times, hours, leave type) and its current Round. It's what the sync compares Connecteam against to notice an edit, a rejection or a re-approval (ADR-0009).
+A Leave request that has an EH leave record, together with the details last sent for it (dates, times, hours, leave type), the EH employee it was sent to, and its current Round. It's what the sync compares Connecteam against to notice an edit, a rejection or a re-approval (ADR-0009).
 _Avoid_: ledger entry, mapping
 
 **Claim**:
-The sync's record, written before EH is called, that one Round of a Leave request is being sent to EH. Keyed uniquely by the Connecteam request ID and Round, so only one path can send it. A Claim with no EH leave record ID means the outcome is unknown, never "not sent" (ADR-0011).
+The sync's record, written before EH is called, that one Round of a Leave request is being sent to EH. Keyed uniquely by the Connecteam request ID and Round, so only one path can send it. A Claim with no EH leave record ID means the outcome is unknown, never "not sent" (ADR-0011), unless it's flagged as refused. A flagged Claim waits for a person: the sync never acts on it again (ADR-0027).
 _Avoid_: lock, reservation
 
 **EH marker**:

@@ -14,7 +14,7 @@ Rejected: a unique key plus automatic retry, which pays leave twice when a creat
 
 ## Consequences
 
-- The queue or worker that creates EH leave records uses `max_retries: 0` for the create step. A failure goes to a human, not to a retry.
+- The queue or worker that creates EH leave records uses `max_retries: 0` for the create step. A failure goes to a human, not to a retry. ADR-0027 says what each outcome does to the Claim.
 - An admin can edit `notes` in EH, so the marker can disappear. The Claim is the main record, and a missing marker only weakens the recovery search.
 - `notes` survives a create and comes back unchanged from `GET .../employee/{employeeId}/leaverequest` (tested 2026-12-22, demo tests E1 and E3, with markers of the form `CT:<id>`; the `#<Round>` suffix is plain text in the same field).
 - Rejected for re-approval: reusing the declined record's Claim, and keying by request ID plus a hash of the details (an edit back to the original details would collide).

@@ -1,3 +1,4 @@
+import { pollLeave } from "./leave-sync.ts";
 import { retryDelaySeconds } from "./retry-delay.ts";
 
 export { CallAllowance } from "./connecteam/call-allowance.ts";
@@ -24,10 +25,10 @@ export default {
     }
   },
 
-  async scheduled(controller) {
+  async scheduled(controller, env) {
     switch (controller.cron) {
       case "*/5 * * * *":
-        console.log(JSON.stringify({ message: "Reconciliation poll: nothing to do yet" })); // #8
+        await pollLeave(env);
         break;
       case "7 17 * * *":
         console.log(JSON.stringify({ message: "Daily Balance sync: nothing to do yet" })); // #10
@@ -63,11 +64,12 @@ async function syncBalances(message: Message<EmployeeJob>, env: Env): Promise<vo
   }
 }
 
+/** Leaves out the CT User ID, which can be the employee's Payroll ID. */
 function logFailure(what: string, message: Message<EmployeeJob>, error: unknown): void {
   console.error(
     JSON.stringify({
       message: what,
-      connecteamUserId: message.body.connecteamUserId,
+      messageId: message.id,
       attempts: message.attempts,
       error: error instanceof Error ? error.message : String(error),
     }),
