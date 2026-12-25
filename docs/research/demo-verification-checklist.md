@@ -60,7 +60,7 @@ Facts the design rests on that the docs don't settle. Each one must be proven in
   - **Run again, tested:** with that Claim saved, one poll and two forced copies of the job made no writes. EH still had one record.
   - **Finding:** an earlier rerun started with an empty database, because the test harness hadn't saved it. The sync saw the request as new and queued it again; the harness blocked any write. So a lost database means leave is sent twice (ADR-0027).
   - *Not tested:* a real deploy, real keys, the remote migration, and Cloudflare's own cron and queues. The proxy added the keys, and a small Node script passed the Worker's calls on.
-  - **Cleanup:** the EH record was declined → `Rejected`. **Left behind:** that record, the `[research] #5` policy type (kept for later tickets), and the Connecteam request, which an admin still has to decline.
+  - **Cleanup:** the EH record was declined → `Rejected`. An admin declined the Connecteam request → `denied`, no `duration`, balance 4.67 → 8 h. The sync, run again, sent nothing for it (declines come with #11). **Left behind:** the `Rejected` record, the `denied` request, and the `[research] #5` policy type (kept for later tickets) with the user's 8 h balance.
 
 ## EH Payroll (test business)
 
