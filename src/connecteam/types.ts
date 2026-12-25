@@ -11,6 +11,15 @@ export interface User {
   customFields: CustomField[];
 }
 
+/** A custom field as the account defines it. */
+export interface CustomFieldDefinition {
+  id: number;
+  name: string;
+  /** `str` is plain text. Others seen: `date`, `birthday`, `dropdown`, `directManager`, `location`. */
+  type: string;
+}
+
+/** One person's answer. Connecteam leaves a blank field off their profile. */
 export interface CustomField {
   customFieldId: number;
   name: string;

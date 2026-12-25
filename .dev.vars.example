@@ -1,4 +1,4 @@
-# Copy to .dev.vars (git-ignored) and fill in. `npm run deploy` puts the IDs into
+# Copy to .dev.vars (git-ignored) and fill in. `npm run deploy` puts these into
 # the blank wrangler.jsonc template. Back .dev.vars up: it isn't on GitHub.
 
 # This deployment's D1 database id, from `npx wrangler d1 list`.
@@ -7,7 +7,15 @@ D1_DATABASE_ID=
 # The client's Employment Hero Payroll business ID (a whole number).
 EH_BUSINESS_ID=
 
-# This integration's own API keys. The leave type check reads both systems with
-# them. They're never printed or put into the built config.
+# Where each person's Payroll ID, which EH calls their External ID, comes from:
+#   ct-user-id          their Connecteam user ID
+#   custom-field:<ID>   a Connecteam text field, for a client whose External IDs
+#                       in EH came from somewhere else. `npm run check:payroll-id`
+#                       lists the fields and their IDs.
+# With a field, anyone who has it blank isn't synced.
+PAYROLL_ID_SOURCE=
+
+# This integration's own API keys. The setup checks read Connecteam and EH
+# with them. They're never printed or put into the built config.
 CONNECTEAM_API_KEY=
 EH_API_KEY=

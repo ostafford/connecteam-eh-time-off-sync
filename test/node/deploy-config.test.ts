@@ -6,7 +6,12 @@ const template = readFileSync("wrangler.jsonc", "utf8");
 const DATABASE_ID = "3f2b8c1e-7a4d-4e9b-9c55-0d1e2f3a4b5c"; // made up
 
 function devVars(values: Record<string, string> = {}): string {
-  return Object.entries({ D1_DATABASE_ID: DATABASE_ID, EH_BUSINESS_ID: "12345", ...values })
+  return Object.entries({
+    D1_DATABASE_ID: DATABASE_ID,
+    EH_BUSINESS_ID: "12345",
+    PAYROLL_ID_SOURCE: "ct-user-id",
+    ...values,
+  })
     .map(([key, value]) => `${key}=${value}`)
     .join("\n");
 }
@@ -24,7 +29,7 @@ describe("building the deploy config", () => {
       databaseId: DATABASE_ID,
       config: {
         name: "connecteam-eh-time-off-sync",
-        vars: { EH_BUSINESS_ID: "12345" },
+        vars: { EH_BUSINESS_ID: "12345", PAYROLL_ID_SOURCE: "ct-user-id" },
         d1_databases: [{ binding: "DB", database_id: DATABASE_ID }],
         triggers: { crons: ["*/5 * * * *", "7 17 * * *"] },
       },
@@ -32,19 +37,20 @@ describe("building the deploy config", () => {
   });
 
   it("reads quoted values and comments as wrangler does", () => {
-    const text = `# mine\nD1_DATABASE_ID="${DATABASE_ID}"\nEH_BUSINESS_ID='12345' # the business`;
+    const text = `# mine\nD1_DATABASE_ID="${DATABASE_ID}"\nEH_BUSINESS_ID='12345' # the business\nPAYROLL_ID_SOURCE="custom-field:99001"`;
     expect(problems(text)).toEqual([]);
   });
 
   it("names every missing value at once", () => {
     const found = problems("");
-    expect(found).toHaveLength(2);
+    expect(found).toHaveLength(3);
     expect(found[0]).toMatch(/D1_DATABASE_ID is missing/);
     expect(found[1]).toMatch(/EH_BUSINESS_ID is missing/);
+    expect(found[2]).toMatch(/PAYROLL_ID_SOURCE is missing/);
   });
 
   it("refuses the example file as it comes", () => {
-    expect(problems(readFileSync(".dev.vars.example", "utf8"))).toHaveLength(2);
+    expect(problems(readFileSync(".dev.vars.example", "utf8"))).toHaveLength(3);
   });
 
   it.each([
@@ -63,6 +69,15 @@ describe("building the deploy config", () => {
     (value) => {
       expect(problems(devVars({ EH_BUSINESS_ID: `"${value}"` }))).toEqual([
         expect.stringMatching(/^EH_BUSINESS_ID /),
+      ]);
+    },
+  );
+
+  it.each(["99001", "userId", "custom-field:Payroll number"])(
+    "refuses %j as the Payroll ID's source",
+    (value) => {
+      expect(problems(devVars({ PAYROLL_ID_SOURCE: value }))).toEqual([
+        expect.stringMatching(/^PAYROLL_ID_SOURCE must be /),
       ]);
     },
   );

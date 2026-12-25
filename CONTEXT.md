@@ -105,9 +105,15 @@ _Avoid_: legacy leave, old leave
 ### People
 
 **Payroll ID**:
-The cross-system match key: EH Payroll's `externalId` on an employee. It's the person's CT User ID, unless the client keeps EH's existing External IDs in a Connecteam field, in which case it's that field's value. It's the same key `eh-payroll-sync` uses. It's the only way the sync matches a Connecteam user to an EH employee (ADR-0002).
+The cross-system match key: EH Payroll's `externalId` on an employee. It's the person's CT User ID, unless the client keeps EH's existing External IDs in a Connecteam field, in which case it's that field's value, and someone whose field is blank has none. It's the same key `eh-payroll-sync` uses, except that a blank field there means the CT User ID. It's the only way the sync matches a Connecteam user to an EH employee (ADR-0002).
 _Avoid_: EH Employee ID (EH's internal number, never the match key), email match
 
 **Unmatched employee**:
-A Connecteam user whose Payroll ID finds no EH employee, or finds more than one. Nothing is synced for them in either direction until an admin fixes the External ID in EH.
+An active Connecteam user who can't be paired with exactly one EH employee, for one of these reasons:
+- they have no Payroll ID, because the client's chosen field is blank
+- no EH employee has their Payroll ID
+- another active Connecteam user has the same Payroll ID
+- more than one EH employee has it
+
+Nothing is synced for them in either direction until an admin fixes the ID in EH or Connecteam. An archived user is never one.
 _Avoid_: unknown user, orphan

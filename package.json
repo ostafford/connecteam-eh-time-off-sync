@@ -16,6 +16,7 @@
     "lint": "biome check --error-on-warnings .",
     "lint:fix": "biome check --write .",
     "check:leave-types": "node scripts/check-leave-types.ts",
+    "check:payroll-id": "node scripts/check-payroll-id.ts",
     "deploy:config": "node scripts/deploy-config.ts",
     "deploy": "node scripts/deploy-config.ts --check-live && wrangler deploy --config wrangler.built.jsonc"
   },

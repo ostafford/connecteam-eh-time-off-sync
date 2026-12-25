@@ -1,11 +1,12 @@
 /**
  * Writes wrangler.built.jsonc, the config every deploy uses, from the
  * wrangler.jsonc template plus .dev.vars, and checks this client's
- * Leave type mapping.
+ * Leave type mapping and Payroll ID setting.
  *
  *   npm run deploy:config   build it and check the values and the mapping's file
  *   npm run deploy          the same, then check the mapping against Connecteam
- *                           and EH, then the Cloudflare account, then deploy
+ *                           and EH, the Payroll ID setting against Connecteam,
+ *                           then the Cloudflare account, then deploy
  *
  * On any problem it exits 1 and leaves no built config behind to deploy by hand.
  */
@@ -16,12 +17,13 @@ import { checkLive } from "./lib/check-live.ts";
 import { buildDeployConfig } from "./lib/deploy-config.ts";
 import { checkLeaveTypesFile } from "./lib/leave-types-file.ts";
 import { checkLeaveTypesLive, passMessage } from "./lib/leave-types-live.ts";
+import { checkPayrollIdLive } from "./lib/payroll-id-live.ts";
 
 const BUILT_CONFIG = "wrangler.built.jsonc";
 
 function stop(problems: string[]): never {
   rmSync(BUILT_CONFIG, { force: true });
-  // A Set, because both checks below can find the same .dev.vars value missing.
+  // A Set, because the checks below can find the same .dev.vars value missing.
   for (const problem of new Set(problems)) console.error(`✗ ${problem}`);
   console.error("Nothing was deployed.");
   process.exit(1);
@@ -54,14 +56,19 @@ const built =
     : buildDeployConfig(readFileSync("wrangler.jsonc", "utf8"), devVars);
 const mapping = checkLeaveTypesFile(text(LEAVE_TYPES_FILE));
 const problems = [...(built.ok ? [] : built.problems), ...mapping.problems];
-if (checkingLive && devVars !== undefined)
+const passed: string[] = [];
+if (checkingLive && devVars !== undefined) {
   problems.push(...(await checkLeaveTypesLive(mapping.pairs, devVars)).problems);
+  const payrollId = await checkPayrollIdLive(devVars);
+  problems.push(...payrollId.problems);
+  passed.push(...passMessage(mapping.pairs), ...payrollId.pass);
+}
 if (!built.ok || problems.length > 0) stop(problems);
 writeFileSync(BUILT_CONFIG, `${JSON.stringify(built.config, null, 2)}\n`);
 console.log(`✓ ${BUILT_CONFIG} written from .dev.vars`);
 
 if (checkingLive) {
-  for (const line of passMessage(mapping.pairs)) console.log(line);
+  for (const line of passed) console.log(line);
   const live = checkLive(built, wrangler);
   if (!live.ok) stop(live.problems);
   for (const note of live.notes) console.log(`! ${note}`);

@@ -2,12 +2,20 @@ import { ATTEMPTS } from "../http.ts";
 import { list, number, object } from "../read-fields.ts";
 import { message, type Result, retryable } from "../result.ts";
 import { callConnecteam, type HttpConfig } from "./http.ts";
-import { readBalance, readLeaveRequest, readPolicyType, readUser } from "./read-response.ts";
-import type { Balance, LeaveRequest, PolicyType, User } from "./types.ts";
+import {
+  readBalance,
+  readCustomFieldDefinition,
+  readLeaveRequest,
+  readPolicyType,
+  readUser,
+} from "./read-response.ts";
+import type { Balance, CustomFieldDefinition, LeaveRequest, PolicyType, User } from "./types.ts";
 
 /** The largest pages Connecteam gives. */
 const USERS_PAGE = 500;
 const TIME_OFF_PAGE = 100;
+/** Not a known limit: enough for most accounts in one call. */
+const CUSTOM_FIELDS_PAGE = 100;
 /**
  * Rows each page repeats from the one before. Requests that start on the same
  * day swap places between identical calls, so pages that only touch can miss one.
@@ -29,7 +37,7 @@ interface Listing<T> {
 }
 
 /**
- * Reads users, time-off policy types, balances and Leave requests from
+ * Reads users, custom fields, time-off policy types, balances and Leave requests from
  * Connecteam, and sets balances. Every method returns a `Result`; none throws.
  * A list is complete or it's a failure, never part of one.
  */
@@ -50,6 +58,28 @@ export class ConnecteamClient {
       read: readUser,
       id: (user) => user.userId,
     });
+  }
+
+  /**
+   * Every custom field the account has, whoever has filled it in. For the setup
+   * check. Connecteam gives no total, so it reads until a page brings nothing new.
+   */
+  async listCustomFields(): Promise<Result<CustomFieldDefinition[]>> {
+    const giveUpAt = Date.now() + METHOD_MS;
+    const fields = new Map<number, CustomFieldDefinition>();
+    for (;;) {
+      const before = fields.size;
+      const url = withQuery("/users/v1/custom-fields", {
+        limit: CUSTOM_FIELDS_PAGE,
+        offset: before,
+      });
+      const page = parse(await this.#call("GET", url, giveUpAt), (data) =>
+        list(data, "customFields").map(readCustomFieldDefinition),
+      );
+      if (page.outcome !== "ok") return page;
+      for (const field of page.data) fields.set(field.id, field);
+      if (fields.size === before) return { outcome: "ok", data: [...fields.values()] };
+    }
   }
 
   async listPolicyTypes(): Promise<Result<PolicyType[]>> {

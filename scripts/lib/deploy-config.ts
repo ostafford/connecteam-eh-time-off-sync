@@ -7,6 +7,7 @@
  */
 import { parseEnv } from "node:util";
 import { type ParseError, parse } from "jsonc-parser";
+import { PAYROLL_ID_SOURCE_MUST_BE, readPayrollIdSource } from "../../src/payroll-id-source.ts";
 
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const NIL_UUID = "00000000-0000-0000-0000-000000000000";
@@ -27,8 +28,13 @@ export const EH_BUSINESS_ID: Check = {
   mustBe: "the client's EH Payroll business ID, a whole number",
 };
 
+export const PAYROLL_ID_SOURCE: Check = {
+  isValid: (value) => readPayrollIdSource(value) !== null,
+  mustBe: PAYROLL_ID_SOURCE_MUST_BE,
+};
+
 /** One check for each entry in the template's `vars`. Add a var there and its check here. */
-const VARS: Record<string, Check> = { EH_BUSINESS_ID };
+const VARS: Record<string, Check> = { EH_BUSINESS_ID, PAYROLL_ID_SOURCE };
 
 interface Template {
   vars?: Record<string, string>;

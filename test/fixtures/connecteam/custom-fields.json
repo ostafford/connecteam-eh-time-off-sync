@@ -1,0 +1,52 @@
+{
+  "requestId": "00000000-0000-4000-8000-000000000005",
+  "data": {
+    "customFields": [
+      {
+        "name": "Example field 1",
+        "isRequired": false,
+        "categoryId": 1,
+        "isVisibleToAllAdmins": true,
+        "isEditableForAllAdmins": true,
+        "isVisibleToUsers": true,
+        "isEditableForUsers": false,
+        "id": 99001,
+        "type": "str"
+      },
+      {
+        "name": "Example field 2",
+        "isRequired": false,
+        "categoryId": 1,
+        "isVisibleToAllAdmins": true,
+        "isEditableForAllAdmins": true,
+        "isVisibleToUsers": true,
+        "isEditableForUsers": false,
+        "id": 99002,
+        "type": "date"
+      },
+      {
+        "name": "Example field 5",
+        "isRequired": false,
+        "categoryId": 1,
+        "isVisibleToAllAdmins": true,
+        "isEditableForAllAdmins": true,
+        "isVisibleToUsers": true,
+        "isEditableForUsers": false,
+        "id": 99005,
+        "type": "dropdown",
+        "isMultiSelect": false,
+        "dropdownOptions": [
+          {
+            "id": 1,
+            "value": "Example option",
+            "isDeleted": false
+          }
+        ],
+        "isOptionsEditable": false
+      }
+    ]
+  },
+  "paging": {
+    "offset": 3
+  }
+}
