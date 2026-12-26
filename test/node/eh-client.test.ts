@@ -233,7 +233,11 @@ describe("reading pay runs", () => {
     ]);
     expect(await client.listUnfinalisedPayRunLeave()).toEqual({
       outcome: "ok",
-      data: [{ payRunId: 802, employeeId: 501, leaveCategoryId: 701, hours: 7.6 }],
+      data: [
+        { payRunId: 802, employeeId: 501, leaveCategoryId: 701, hours: 7.6 },
+        // Typed into the pay run by a payroll admin, with no leave record.
+        { payRunId: 802, employeeId: 502, leaveCategoryId: 701, hours: 3.8 },
+      ],
     });
     expect(eh.sent.map((call) => call.path)).toEqual([
       `${BUSINESS}/payrun`,

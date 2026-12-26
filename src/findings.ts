@@ -64,7 +64,7 @@ export interface Findings {
   held: HeldRequest[];
   /** Seen, but it couldn't be checked, so any hold it has stays. */
   notJudged: string[];
-  /** When the run began reading: an older run never overwrites a newer one's holds. */
+  /** When the run began reading. An older run never changes a hold that a newer one saved. */
   readAt: string;
 }
 

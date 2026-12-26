@@ -304,7 +304,9 @@ describe("several requests", () => {
         records: [expect.objectContaining({ requestId: "a", ehRecordId: null })],
       }),
     );
-    expect(verdicts.get("c")).toEqual(held("over_day_hours", { requested: 5, alreadySent: 3 }));
+    expect(verdicts.get("c")).toEqual(
+      held("over_day_hours", { requested: 5, alreadySent: 0, waitingToBeSent: 3 }),
+    );
   });
 });
 

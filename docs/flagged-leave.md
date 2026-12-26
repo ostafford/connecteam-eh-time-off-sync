@@ -49,3 +49,17 @@ npx wrangler d1 execute DB --remote --config wrangler.built.jsonc --command "INS
 ```
 
 UNVERIFIED: whether EH lets anyone change the notes of a declined record.
+
+## Held because earlier leave is unclear
+
+`earlier_leave_unclear` means another Claim for the same employee has had no answer for 15 minutes, or has a record ID that isn't in EH's list for them. Its figures give that Claim's request ID. First let two polls pass: recovery normally settles or flags an unanswered Claim. If the hold stays, look at that Claim:
+
+```bash
+npx wrangler d1 execute DB --remote --config wrangler.built.jsonc --command "SELECT * FROM claims WHERE request_id = '<request ID>'"
+```
+
+If the ID was mistyped, find the right record in EH by its marker and correct it. The next poll checks the held leave again.
+
+```bash
+npx wrangler d1 execute DB --remote --config wrangler.built.jsonc --command "UPDATE claims SET eh_record_id = <right ID> WHERE request_id = '<request ID>' AND round = <round> AND eh_record_id = <wrong ID>"
+```

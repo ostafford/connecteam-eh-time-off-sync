@@ -59,7 +59,7 @@ export async function checkSafety(
   // out of the balance, so read this way round a move is counted twice and
   // holds. The other way round, it would be missed.
   const facts = new Map<number, Pick<Facts, "records" | "estimates">>();
-  await inTurns([...people], async ([employeeId, theirs]) => {
+  await fewAtATime([...people], async ([employeeId, theirs]) => {
     const found = await readRecordsAndEstimates(eh, employeeId, theirs);
     if (found.outcome === "ok") facts.set(employeeId, found.data);
     else giveUpOn(employeeId, `EH's leave or estimate: ${failureReason(found)}`);
@@ -75,7 +75,7 @@ export async function checkSafety(
     return verdicts;
   }
 
-  await inTurns([...people], async ([employeeId, theirs]) => {
+  await fewAtATime([...people], async ([employeeId, theirs]) => {
     const read = facts.get(employeeId);
     if (!read) return; // It has its verdict: it couldn't be read.
     const balances = await eh.listLeaveBalances(employeeId);
@@ -198,7 +198,7 @@ function sameDayHolds(leave: LeaveToSend, { records, claims, estimates }: Facts)
       reason: "overlaps",
       figures: {
         records: overlapping.map((record) => ({
-          ehRecordId: record.id > 0 ? record.id : null,
+          ehRecordId: isAssumed(record) ? null : record.id,
           requestId: claimOf.get(record.id)?.requestId ?? null,
           leaveCategoryId: record.leaveCategoryId,
           fromDate: record.fromDate,
@@ -211,12 +211,18 @@ function sameDayHolds(leave: LeaveToSend, { records, claims, estimates }: Facts)
 
   const dayHours = estimates.get(estimateKey(leave)) ?? null;
   const alreadySent = sum(sentThatDay.map(({ totalHours }) => totalHours));
+  const waiting = sum(sentThatDay.filter(isAssumed).map(({ totalHours }) => totalHours));
   if (dayHours === null || hundredths(dayHours) <= 0)
     holds.push({ reason: "no_day_hours", figures: { date: leave.startDate, dayHours } });
   else if (hundredths(leave.hours + alreadySent) > hundredths(dayHours))
     holds.push({
       reason: "over_day_hours",
-      figures: { requested: leave.hours, alreadySent: rounded(alreadySent), dayHours },
+      figures: {
+        requested: leave.hours,
+        alreadySent: rounded(alreadySent - waiting),
+        waitingToBeSent: rounded(waiting),
+        dayHours,
+      },
     });
   return holds;
 }
@@ -240,13 +246,13 @@ function balanceHold(leave: LeaveToSend, { balances, records, payRunLeave }: Fac
     return [{ reason: "balance_not_in_hours", figures: { unit: balance.unitType } }];
 
   // Neither may add hours to the balance, whatever EH sends.
-  const approvedNotInPayRun = sum(
-    records
-      .filter((record) => isThisType(record) && record.status === "Approved")
-      .map(({ totalHours, hoursApplied }) => Math.max(0, totalHours - hoursApplied)),
-  );
+  const approved = records.filter((one) => isThisType(one) && one.status === "Approved");
+  const notInPayRun = (some: LeaveRecord[]) =>
+    sum(some.map(({ totalHours, hoursApplied }) => Math.max(0, totalHours - hoursApplied)));
+  const approvedNotInPayRun = notInPayRun(approved.filter((one) => !isAssumed(one)));
+  const waitingToBeSent = notInPayRun(approved.filter(isAssumed));
   const inDraftPayRuns = sum(payRunLeave.filter(isThisType).map(({ hours }) => Math.max(0, hours)));
-  const left = balance.accruedAmount - approvedNotInPayRun - inDraftPayRuns;
+  const left = balance.accruedAmount - approvedNotInPayRun - inDraftPayRuns - waitingToBeSent;
   if (hundredths(leave.hours) <= hundredths(left)) return [];
   return [
     {
@@ -257,6 +263,7 @@ function balanceHold(leave: LeaveToSend, { balances, records, payRunLeave }: Fac
         balance: rounded(balance.accruedAmount),
         approvedNotInPayRun: rounded(approvedNotInPayRun),
         inDraftPayRuns: rounded(inDraftPayRuns),
+        waitingToBeSent: rounded(waitingToBeSent),
       },
     },
   ];
@@ -288,6 +295,11 @@ function assumeSent(leave: LeaveToSend, employeeId: number, { records, claims }:
   });
 }
 
+/** Whether `assumeSent` added it: it passed, but it isn't in EH. */
+function isAssumed({ id }: LeaveRecord): boolean {
+  return id < 0;
+}
+
 function isLive({ status }: LeaveRecord): boolean {
   return status !== "Rejected" && status !== "Cancelled";
 }
@@ -309,7 +321,7 @@ function sum(hours: number[]): number {
   return hours.reduce((total, one) => total + one, 0);
 }
 
-async function inTurns<T>(items: T[], work: (item: T) => Promise<void>): Promise<void> {
+async function fewAtATime<T>(items: T[], work: (item: T) => Promise<void>): Promise<void> {
   const waiting = items.values();
   const worker = async () => {
     for (const item of waiting) await work(item);

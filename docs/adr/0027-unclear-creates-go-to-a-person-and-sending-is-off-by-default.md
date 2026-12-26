@@ -15,7 +15,7 @@ A **flag** is for a person. The sync never acts on a flagged Claim again. [Flagg
 
 **Sending is off unless requests are named.** The setting `SEND_LEAVE` is `off` or `only:<request IDs>`. There's deliberately no value for everything: until #21, nothing stops leave from before go-live, so the first poll would send every approved, mapped part-day request in a 360-day window that isn't held. Since #9, leave that's named must also pass every safety check (ADR-0028). With `off`, the poll still checks everything, records what's held, and counts what it could send.
 
-**A run that can't be sure stops and judges nobody**: any list that can't be read in full, matching that comes back `unusable`, or a bad mapping, Payroll ID setting or `SEND_LEAVE`. Recovery is queued before any of those, because it needs none of them.
+**A run that can't be sure stops and judges nobody**: any list of requests or people that can't be read in full, matching that comes back `unusable`, or a bad mapping, Payroll ID setting or `SEND_LEAVE`. Recovery is queued before any of those, because it needs none of them. A failed read during the safety checks is narrower: ADR-0028 says who isn't judged.
 
 Rejected:
 

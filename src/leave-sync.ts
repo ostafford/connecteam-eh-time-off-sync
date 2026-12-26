@@ -59,12 +59,12 @@ export async function pollLeave(env: Env): Promise<void> {
   // Those that may be sent go first, or one that never will could use up the balance.
   const isOn = ({ leave }: Candidate) => switchedOn.has(leave.requestId);
   const inOrder = [...candidates.filter(isOn), ...candidates.filter((one) => !isOn(one))];
-  const checked = someOf(inOrder);
+  const checked = thisPollsShare(inOrder);
   const verdicts = await checkSafety(ehClient(env), new Claims(env.DB), checked);
 
   const safe: Candidate[] = [];
   const notJudged = inOrder.filter((one) => !checked.includes(one));
-  const whyNot = new Set<string>();
+  const couldNotCheck: { requestId: string; why: string }[] = [];
   for (const candidate of checked) {
     const { leave } = candidate;
     const verdict = verdicts.get(leave.requestId);
@@ -72,7 +72,7 @@ export async function pollLeave(env: Env): Promise<void> {
     else if (verdict?.outcome === "held") held.push(heldRequest(candidate, verdict.holds));
     else {
       notJudged.push(candidate);
-      whyNot.add(verdict?.why ?? "it has no verdict");
+      couldNotCheck.push({ requestId: leave.requestId, why: verdict?.why ?? "no verdict" });
     }
   }
   const notJudgedIds = notJudged.map(({ leave }) => leave.requestId);
@@ -81,8 +81,8 @@ export async function pollLeave(env: Env): Promise<void> {
   const toSend = safe.filter(isOn);
   const users = new Set(toSend.map(({ leave }) => leave.connecteamUserId));
   await queueJobs(env, [...users]);
-  if (whyNot.size > 0)
-    log("warn", "Some leave couldn't be checked, so its holds are unchanged", { why: [...whyNot] });
+  if (couldNotCheck.length > 0)
+    log("warn", "Some leave couldn't be checked, so its holds are unchanged", { couldNotCheck });
   log("log", "Reconciliation poll", {
     requests: seen.length,
     alreadyClaimed,
@@ -109,9 +109,19 @@ export async function createLeaveFor(connecteamUserId: number, env: Env): Promis
 
   const switchedOn = requestsToSend(env.SEND_LEAVE);
   if (switchedOn.size === 0) return;
-  const { candidates } = await assess(env, connecteamUserId);
-  for (const candidate of candidates)
-    if (switchedOn.has(candidate.leave.requestId)) await sendIfSafe(env, claims, eh, candidate);
+  const tried = new Set<string>();
+  for (;;) {
+    // Read again for each one: a create takes time, and approval or an end date can change.
+    const { candidates } = await assess(env, connecteamUserId);
+    const left = candidates.filter(
+      ({ leave: { requestId } }) => switchedOn.has(requestId) && !tried.has(requestId),
+    );
+    const [next] = left;
+    if (!next) return;
+    tried.add(next.leave.requestId);
+    await sendIfSafe(env, claims, eh, next);
+    if (left.length === 1) return;
+  }
 }
 
 /** Checks one request against EH as it is now, after any create before it, then sends it. */
@@ -149,7 +159,7 @@ function heldRequest({ leave }: Pick<Candidate, "leave">, holds: Hold[]): HeldRe
  * Everyone's requests, or those of `PEOPLE_PER_POLL` people when there are more.
  * The turn moves on each poll, so everybody is reached.
  */
-function someOf(candidates: Candidate[]): Candidate[] {
+function thisPollsShare(candidates: Candidate[]): Candidate[] {
   const people = [...new Set(candidates.map(({ employee }) => employee.id))].sort((a, b) => a - b);
   if (people.length <= PEOPLE_PER_POLL) return candidates;
   const from = (Math.floor(Date.now() / POLL_MS) * PEOPLE_PER_POLL) % people.length;

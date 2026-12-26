@@ -61,6 +61,10 @@ Facts the design rests on that the docs don't settle. Each one must be proven in
   - **Finding:** an earlier rerun started with an empty database, because the test harness hadn't saved it. The sync saw the request as new and queued it again; the harness blocked any write. So a lost database means leave is sent twice (ADR-0027).
   - *Not tested:* a real deploy, real keys, the remote migration, and Cloudflare's own cron and queues. The proxy added the keys, and a small Node script passed the Worker's calls on.
   - **Cleanup:** the EH record was declined → `Rejected`. An admin declined the Connecteam request → `denied`, no `duration`, balance 4.67 → 8 h. The sync, run again, sent nothing for it (declines come with #11). **Left behind:** the `Rejected` record, the `denied` request, and the `[research] #5` policy type (kept for later tickets) with the user's 8 h balance.
+- [ ] **C7 (ADR-0028)** Unsafe leave is held, then released when its cause is fixed, by the real Worker code in the local Workers runtime.
+  - **Dry run, tested 2026-12-26 (read-only):** 15 requests read; 0 to send, 0 held, 3 skipped as Unmapped, no writes. No approved part-day request on a mapped type existed yet.
+  - **Read-only findings, tested 2026-12-26:** EH's estimate for the demo user is 7.6 h on ordinary weekdays, and 0 on Tuesday 26 January 2027 (a public holiday) and on a Saturday. `leavebalances` leaves out the two categories whose balance is untracked. There are no pay runs.
+  - *Not tested:* a hold for too little balance, a hold for a public holiday, a release that makes exactly one record, and a rerun after it.
 
 ## EH Payroll (test business)
 

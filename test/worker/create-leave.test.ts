@@ -321,6 +321,34 @@ describe("leave that's unsafe when its job runs", () => {
     expect((await holdRows())[0]?.figures).toMatchObject({ requested: 3.33, left: 1.67 });
   });
 
+  it.each<[string, () => void]>([
+    [
+      "is no longer approved",
+      () => {
+        systems.requests = systems.requests.map((one) =>
+          one.id === "request-2" ? { ...one, status: "denied", duration: null } : one,
+        );
+      },
+    ],
+    [
+      "is now after the person's end date",
+      () => {
+        for (const one of systems.employees) one.endDate = "2027-01-20T00:00:00";
+      },
+    ],
+  ])("isn't sent when it %s by the time the request before it is", async (_, change) => {
+    systems.requests = [
+      REQUEST,
+      { ...REQUEST, id: "request-2", startDate: "2027-01-21", endDate: "2027-01-21" },
+    ];
+    systems.onCreate = (save) => {
+      change();
+      return Response.json(save(), { status: 201 });
+    };
+    await runCreateJob(1001, "only:request-1,request-2");
+    expect(systems.creates.map((create) => create.notes)).toEqual(["CT:request-1#1"]);
+  });
+
   it("isn't sent after an unclear create for the same person, nor held yet", async () => {
     systems.requests = [
       REQUEST,
