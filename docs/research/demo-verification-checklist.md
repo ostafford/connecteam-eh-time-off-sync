@@ -52,6 +52,16 @@ Facts the design rests on that the docs don't settle. Each one must be proven in
   - After approval, change the employee's work hours. Is `duration` recalculated by the change alone, by an admin edit, or by a decline and re-approval?
   - Does an admin changing the dates keep the same `id` and recalculate `duration`?
 
+- [x] **C6 (ADR-0027)** The whole path: one approved part-day request goes from Connecteam to one EH leave record, sent by the real Worker code in the local Workers runtime.
+  - **Dry run, tested 2026-12-25 (read-only):** with sending off, the poll read 14 requests, found 0 it could send and 3 Unmapped, and wrote nothing to either system.
+  - **Setup:** a non-admin demo user matched to an active EH employee, 8 h on the `[research] #5` policy type, mapped to EH's Annual Leave. They requested 2027-01-20 09:00–12:20, and an admin approved it. Connecteam gave `duration.amount 3.3333333333333335`. The dry run then found exactly one request to send.
+  - **Real run, tested 2026-12-25:** one poll queued one job, which made one create. Read back from EH: `Approved`, `totalHours 3.33`, `hoursApplied 0`, 2027-01-20 only, the mapped category, and the exact marker with `#1`. EH accepted it with no Annual Leave balance.
+  - **Recovery, tested:** the Claim was put back by hand as if EH's answer had been lost. The next poll found the record by its marker and saved its ID.
+  - **Run again, tested:** with that Claim saved, one poll and two forced copies of the job made no writes. EH still had one record.
+  - **Finding:** an earlier rerun started with an empty database, because the test harness hadn't saved it. The sync saw the request as new and queued it again; the harness blocked any write. So a lost database means leave is sent twice (ADR-0027).
+  - *Not tested:* a real deploy, real keys, the remote migration, and Cloudflare's own cron and queues. The proxy added the keys, and a small Node script passed the Worker's calls on.
+  - **Cleanup:** the EH record was declined → `Rejected`. An admin declined the Connecteam request → `denied`, no `duration`, balance 4.67 → 8 h. The sync, run again, sent nothing for it (declines come with #11). **Left behind:** the `Rejected` record, the `denied` request, and the `[research] #5` policy type (kept for later tickets) with the user's 8 h balance.
+
 ## EH Payroll (test business)
 
 - [ ] **E1 (ADR-0006)** Does `leavebalances` `accruedAmount` already subtract approved, unpaid leave? Does `hoursApplied` mean hours paid in a pay run? Lead: the ESS and manager estimate endpoints (`GET /api/v2/ess/{employeeId}/leave/estimate`, `GET /api/v2/business/{businessId}/manager/{employeeId}/leaverequest/estimate`) return `leaveBalance`, `approvedLeave` and `availableBalance` (models `EssLeaveEstimate` and `ManagerLeaveEstimate` in the AU OpenAPI spec). If `availableBalance` = balance − approved, unpaid leave, it may give ADR-0006's figure directly.

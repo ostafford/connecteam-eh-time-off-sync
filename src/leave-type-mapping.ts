@@ -9,9 +9,8 @@ export interface LeaveTypePair {
 
 /**
  * This client's Leave type mapping, bundled with whatever Worker code imports
- * this. The leave sync (#8) is the first that will. An approved
- * request whose policy type isn't in it is Unmapped leave. Throws on a file the
- * deploy script would refuse, the placeholder included.
+ * this. An approved request whose policy type isn't in it is Unmapped leave.
+ * Throws on a file the deploy script would refuse, the placeholder included.
  */
 export function leaveTypeMapping(): LeaveTypePair[] {
   const { pairs, problems } = readLeaveTypes(file);

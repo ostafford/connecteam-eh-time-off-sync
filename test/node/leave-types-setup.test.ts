@@ -17,7 +17,8 @@ const EXAMPLE = "clients/_example/leave-types.json";
 const FIXTURE = "test/fixtures/leave-types.json";
 // Made up.
 const DEV_VARS =
-  "D1_DATABASE_ID=3f2b8c1e-7a4d-4e9b-9c55-0d1e2f3a4b5c\nEH_BUSINESS_ID=12345\nPAYROLL_ID_SOURCE=ct-user-id\n";
+  "D1_DATABASE_ID=3f2b8c1e-7a4d-4e9b-9c55-0d1e2f3a4b5c\nEH_BUSINESS_ID=12345\nPAYROLL_ID_SOURCE=ct-user-id\nSEND_LEAVE=off\n";
+const API_KEYS = "CONNECTEAM_API_KEY=made-up-key\nEH_API_KEY=made-up-key\n";
 
 /** A folder of its own, so no test reads or changes this clone's mapping. */
 let folder: string;
@@ -71,9 +72,11 @@ describe("npm run deploy:config", () => {
   const built = () => existsSync(join(folder, "wrangler.built.jsonc"));
 
   it("builds the config, and says the mapping hasn't been checked live", () => {
-    write(".dev.vars", DEV_VARS);
+    write(".dev.vars", DEV_VARS + API_KEYS);
     write(LEAVE_TYPES_FILE, readFileSync(FIXTURE, "utf8"));
     const { status, output } = node("scripts/deploy-config.ts");
+    expect(output).not.toContain("made-up-key");
+    expect(readFileSync(join(folder, "wrangler.built.jsonc"), "utf8")).not.toContain("made-up-key");
     expect(output).toMatch(/Not checked against .*Connecteam or EH/);
     expect(status).toBe(0);
     expect(built()).toBe(true);
@@ -84,7 +87,7 @@ describe("npm run deploy:config", () => {
     ["not valid", "{ nope", /isn't valid JSON/],
     ["still the placeholder", readFileSync(EXAMPLE, "utf8"), /still has the example's ID/],
   ])("refuses a mapping that's %s, and leaves no config behind", (_, text, expected) => {
-    write(".dev.vars", DEV_VARS);
+    write(".dev.vars", DEV_VARS + API_KEYS);
     write("wrangler.built.jsonc", "{}");
     if (text !== null) write(LEAVE_TYPES_FILE, text);
     const { status, output } = node("scripts/deploy-config.ts");

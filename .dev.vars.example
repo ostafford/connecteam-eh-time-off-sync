@@ -15,7 +15,17 @@ EH_BUSINESS_ID=
 # With a field, anyone who has it blank isn't synced.
 PAYROLL_ID_SOURCE=
 
+# What the sync may send to EH:
+#   off                  nothing. The poll still logs how many requests could be sent.
+#   only:<request IDs>   just these Connecteam requests, separated by commas and
+#                        no spaces.
+# There's no value for "everything" yet, on purpose: nothing checks the balance,
+# overlaps, end dates, the part-day limit or leave from before go-live until
+# those checks are built.
+SEND_LEAVE=
+
 # This integration's own API keys. The setup checks read Connecteam and EH
-# with them. They're never printed or put into the built config.
+# with them, and `npm run deploy` uploads them to the Worker as secrets. They're
+# never printed or put into the built config.
 CONNECTEAM_API_KEY=
 EH_API_KEY=

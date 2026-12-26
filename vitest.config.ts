@@ -1,10 +1,12 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { cloudflareTest } from "@cloudflare/vitest-plugin";
+import { cloudflareTest, readD1Migrations } from "@cloudflare/vitest-plugin";
 import { parse } from "jsonc-parser";
 import { defineConfig } from "vitest/config";
 
 const { triggers } = parse(readFileSync("wrangler.jsonc", "utf8"));
+
+const migrations = await readD1Migrations("migrations");
 
 export default defineConfig({
   test: {
@@ -28,7 +30,7 @@ export default defineConfig({
         test: {
           name: "worker",
           include: ["test/worker/**/*.test.ts"],
-          provide: { crons: triggers.crons },
+          provide: { crons: triggers.crons, migrations },
         },
       },
     ],

@@ -6,8 +6,9 @@ import { parseEnv } from "node:util";
 import { ConnecteamClient } from "../../src/connecteam/client.ts";
 import type { CustomFieldDefinition } from "../../src/connecteam/types.ts";
 import { type PayrollIdSource, readPayrollIdSource } from "../../src/payroll-id-source.ts";
-import { PAYROLL_ID_SOURCE, readValue } from "./deploy-config.ts";
-import { API_KEY, allowance, failureReason } from "./setup-clients.ts";
+import { failureReason } from "../../src/result.ts";
+import { API_KEY, PAYROLL_ID_SOURCE, readValue } from "./deploy-config.ts";
+import { allowance } from "./setup-clients.ts";
 
 /** `listing` is the text fields to choose from. `pass` is what to print when nothing is wrong. */
 export async function checkPayrollIdLive(

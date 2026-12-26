@@ -47,6 +47,10 @@ _Avoid_: policy mapping, category map
 An approved Leave request whose Connecteam policy type has no Leave type mapping. It is never sent to EH; an admin is alerted to key it by hand or add the mapping.
 _Avoid_: unknown leave type
 
+**Skipped request**:
+An approved Leave request that a poll found it can't send, with the current reason: it's Unmapped leave, its person is archived or an Unmatched employee, or something about the request itself, such as a failed Hours check. It's a record for people. Every poll decides again from fresh data. Once holds are built, the reasons a person has to resolve become Held leave.
+_Avoid_: rejected request, failed request
+
 **Hours check**:
 The comparison made before an EH leave record is created: EH's own hours for the request (its estimate for all-day leave, the clock-time span for a partial day) against the hours Connecteam deducted (ADR-0004). They must agree, and a partial day can't be more than EH's estimate for that date.
 _Avoid_: validation, reconciliation (that's a different, later comparison)
@@ -67,11 +71,11 @@ The scheduled listing of every Connecteam Leave request (all statuses) in a roll
 _Avoid_: sync job, cron
 
 **Synced leave**:
-A Leave request that has an EH leave record, together with the details last sent for it (dates, times, hours, leave type) and its current Round. It's what the sync compares Connecteam against to notice an edit, a rejection or a re-approval (ADR-0009).
+A Leave request that has an EH leave record, together with the details last sent for it (dates, times, hours, leave type), the EH employee it was sent to, and its current Round. It's what the sync compares Connecteam against to notice an edit, a rejection or a re-approval (ADR-0009).
 _Avoid_: ledger entry, mapping
 
 **Claim**:
-The sync's record, written before EH is called, that one Round of a Leave request is being sent to EH. Keyed uniquely by the Connecteam request ID and Round, so only one path can send it. A Claim with no EH leave record ID means the outcome is unknown, never "not sent" (ADR-0011).
+The sync's record, written before EH is called, that one Round of a Leave request is being sent to EH. Keyed uniquely by the Connecteam request ID and Round, so only one path can send it. A Claim with no EH leave record ID means the outcome is unknown, never "not sent" (ADR-0011), unless a flag says otherwise. A flagged Claim waits for a person: the sync never acts on it again (ADR-0027).
 _Avoid_: lock, reservation
 
 **EH marker**:

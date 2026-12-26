@@ -40,3 +40,12 @@ export function retryable(
 export function message(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
+
+/** Why a read failed, without `detail`, which can hold the other system's own text. */
+export function failureReason(failure: Failure): string {
+  if (failure.status === 200) return "its answer couldn't be understood";
+  if (failure.status !== null) return `it answered ${failure.status}`;
+  return failure.outcome === "retryable" && failure.reason === "timeout"
+    ? "it didn't answer in time"
+    : "it couldn't be reached";
+}
