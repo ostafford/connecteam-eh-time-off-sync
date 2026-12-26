@@ -65,7 +65,7 @@ export interface PayRun {
   isFinalised: boolean;
 }
 
-/** Leave from an EH leave record that has been applied to a pay run. */
+/** Leave taken in a pay run, from an EH leave record or typed straight in. */
 export interface PayRunLeave {
   payRunId: number;
   employeeId: number;

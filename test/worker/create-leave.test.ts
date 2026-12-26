@@ -5,8 +5,11 @@ import {
   claimOf,
   employee,
   fakeSystems,
+  holdRows,
+  onHold,
   passMinutes,
   REQUEST,
+  released,
   runCreateJob,
   settings,
   user,
@@ -143,11 +146,13 @@ describe("a create that doesn't work", () => {
   it("releases its Claim when the call was never sent, so a later run can start again", async () => {
     const { EhCallPace } = await import("../../src/eh/call-pace.ts");
     const pace = vi.mocked(EhCallPace.prototype.takeTurn);
-    // The list of employees gets its turn; the create doesn't.
-    pace
-      .mockResolvedValueOnce({ given: true, waitMs: 0 })
-      .mockResolvedValueOnce({ given: false, waitMs: 600_000 });
+    // The last read gets its turn; the create after it doesn't.
+    systems.before = async (call) => {
+      if (call === "GET leavebalances")
+        pace.mockResolvedValueOnce({ given: false, waitMs: 600_000 });
+    };
     await runCreateJob();
+    systems.before = async () => {};
     expect(systems.creates).toEqual([]);
     expect(await claimOf()).toBeNull();
 
@@ -215,13 +220,16 @@ describe("a Claim with no answer from EH", () => {
 
   it("is flagged when its record already belongs to another Claim, and holds up nothing else", async () => {
     await runCreateJob();
-    systems.requests = [{ ...REQUEST, id: "request-2" }];
+    const at = (id: string, startTime: string, endTime: string) => [
+      { ...REQUEST, id, startTime, endTime, duration: { units: "hours", amount: 1 } },
+    ];
+    systems.requests = at("request-2", "13:00:00", "14:00:00");
     systems.onCreate = () => new Response("", { status: 502 });
     await runCreateJob(1001, "only:request-2");
     // A person has put both markers on the first record.
     for (const record of systems.records) record.notes += " CT:request-2#1";
     passMinutes(11);
-    systems.requests = [{ ...REQUEST, id: "request-3" }];
+    systems.requests = at("request-3", "15:00:00", "16:00:00");
     systems.onCreate = (save) => Response.json(save(), { status: 201 });
     await runCreateJob(1001, "only:request-3");
     expect(await claimOf("request-2")).toMatchObject({ eh_record_id: null, flag: "record_taken" });
@@ -258,6 +266,130 @@ describe("a Claim with no answer from EH", () => {
   });
 });
 
+describe("leave that's unsafe when its job runs", () => {
+  const balance = (accruedAmount: number) => {
+    for (const one of systems.balances) one.accruedAmount = accruedAmount;
+  };
+
+  it("is held without a Claim, though it was safe when the poll queued it", async () => {
+    balance(3.32);
+    await runCreateJob();
+    expect(systems.creates).toEqual([]);
+    expect(await claimOf()).toBeNull();
+    expect(await holdRows()).toEqual([
+      expect.objectContaining({
+        request_id: "request-1",
+        round: 1,
+        connecteam_user_id: 1001,
+        reason: "over_balance",
+        figures: expect.objectContaining({ requested: 3.33, left: 3.32 }),
+        cleared_at: null,
+      }),
+    ]);
+  });
+
+  it("is sent once it fits, and then counts as released, once", async () => {
+    balance(0);
+    await runCreateJob();
+    expect(await released()).toEqual([]);
+    balance(4);
+    await runCreateJob();
+    await runCreateJob();
+    expect(systems.creates).toHaveLength(1);
+    expect(await onHold()).toEqual([]);
+    expect(await released()).toEqual(["request-1"]);
+  });
+
+  it("isn't released while its create is unclear", async () => {
+    balance(0);
+    await runCreateJob();
+    balance(4);
+    systems.onCreate = () => new Response("", { status: 502 });
+    await runCreateJob();
+    expect(await released()).toEqual([]);
+  });
+
+  it("is the second of two requests that only fit one at a time", async () => {
+    balance(5);
+    systems.requests = [
+      { ...REQUEST, id: "request-2", startDate: "2027-01-21", endDate: "2027-01-21" },
+      REQUEST,
+    ];
+    await runCreateJob(1001, "only:request-1,request-2");
+    expect(systems.creates.map((create) => create.notes)).toEqual(["CT:request-1#1"]);
+    expect(await onHold()).toEqual(["request-2 over_balance"]);
+    expect((await holdRows())[0]?.figures).toMatchObject({ requested: 3.33, left: 1.67 });
+  });
+
+  it.each<[string, () => void]>([
+    [
+      "is no longer approved",
+      () => {
+        systems.requests = systems.requests.map((one) =>
+          one.id === "request-2" ? { ...one, status: "denied", duration: null } : one,
+        );
+      },
+    ],
+    [
+      "is now after the person's end date",
+      () => {
+        for (const one of systems.employees) one.endDate = "2027-01-20T00:00:00";
+      },
+    ],
+  ])("isn't sent when it %s by the time the request before it is", async (_, change) => {
+    systems.requests = [
+      REQUEST,
+      { ...REQUEST, id: "request-2", startDate: "2027-01-21", endDate: "2027-01-21" },
+    ];
+    systems.onCreate = (save) => {
+      change();
+      return Response.json(save(), { status: 201 });
+    };
+    await runCreateJob(1001, "only:request-1,request-2");
+    expect(systems.creates.map((create) => create.notes)).toEqual(["CT:request-1#1"]);
+  });
+
+  it("isn't sent after an unclear create for the same person, nor held yet", async () => {
+    systems.requests = [
+      REQUEST,
+      { ...REQUEST, id: "request-2", startDate: "2027-01-21", endDate: "2027-01-21" },
+    ];
+    systems.onCreate = () => new Response("", { status: 502 });
+    await runCreateJob(1001, "only:request-1,request-2");
+    expect(systems.creates).toHaveLength(1);
+    expect(await holdRows()).toEqual([]);
+  });
+
+  it("isn't created again when the database was lost", async () => {
+    await runCreateJob();
+    await env.DB.exec("DELETE FROM claims");
+    await runCreateJob();
+    expect(systems.creates).toHaveLength(1);
+    expect(await onHold()).toEqual(["request-1 already_in_eh"]);
+  });
+
+  it.each(["leaverequest", "estimate", "payrun", "leavebalances"])(
+    "isn't sent, and keeps its hold, when %s can't be read",
+    async (call) => {
+      balance(0);
+      await runCreateJob();
+      const before = await holdRows();
+      balance(40);
+      systems.broken = [`GET ${call}`];
+      await runCreateJob();
+      expect(systems.creates).toEqual([]);
+      expect(await holdRows()).toEqual(before);
+    },
+  );
+
+  it("isn't sent when what the checks found can't be saved", async () => {
+    await env.DB.exec("DROP VIEW released_leave");
+    await env.DB.exec("DROP TABLE held_leave");
+    await expect(runCreateJob()).rejects.toThrow();
+    expect(systems.creates).toEqual([]);
+  });
+});
+
 describe("two runs at once", () => {
   it("send one create when the same job is queued several times", async () => {
     await Promise.all([runCreateJob(), runCreateJob(), runCreateJob()]);
@@ -265,11 +397,11 @@ describe("two runs at once", () => {
   });
 
   it("send one create even without the employee's line: the Claim alone stops the second", async () => {
-    // Neither run gets EH's employees until both have asked, so both see no Claim.
+    // Neither run gets its last read until both have asked, so both see no Claim and safe leave.
     const both = Promise.withResolvers<void>();
     let waiting = 0;
     systems.before = async (call) => {
-      if (call !== "GET unstructured") return;
+      if (call !== "GET leavebalances") return;
       if (++waiting === 2) both.resolve();
       await both.promise;
     };

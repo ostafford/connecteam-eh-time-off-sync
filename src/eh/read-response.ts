@@ -93,13 +93,18 @@ export function readPayRun(value: unknown): PayRun {
   };
 }
 
-/** Leaves out accruals and adjustments: only `LeaveRequest` lines are an EH leave record's. */
+/**
+ * Leaves out accruals and adjustments. `LeaveRequest` lines come from an EH leave
+ * record; `LeaveTaken` ones were typed into the pay run (ADR-0006).
+ */
+const TAKEN = ["LeaveRequest", "LeaveTaken"];
+
 export function readPayRunLeave(value: unknown, payRunId: number): PayRunLeave[] {
   const byEmployee = object(object(value, "payRunLeave").leave, "leave");
   return Object.keys(byEmployee).flatMap((employeeId) =>
     list(byEmployee, employeeId)
       .map((line) => object(line, "leaveLine"))
-      .filter((line) => string(line, "accrualType") === "LeaveRequest")
+      .filter((line) => TAKEN.includes(string(line, "accrualType")))
       .map((line) => ({
         payRunId,
         employeeId: id(employeeId, "employeeId"),

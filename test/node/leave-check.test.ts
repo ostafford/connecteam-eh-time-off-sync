@@ -74,6 +74,13 @@ describe("a request that's skipped", () => {
     ["all_day", { isAllDay: true, startTime: "00:00:00", endTime: "23:59:59" }],
     ["more_than_one_date", { endDate: "2027-01-21" }],
     ["more_than_one_date", { startTime: "22:00:00", endTime: "02:00:00", endDate: "2027-01-21" }],
+  ])("%s: %j", (reason, changes) => {
+    expect(check(changes)).toEqual({ outcome: "skip", reason });
+  });
+});
+
+describe("a request that's held", () => {
+  it.each<[string, Partial<LeaveRequest>]>([
     ["no_times", { startTime: null }],
     ["no_times", { endTime: null }],
     ["no_times", { endTime: "24:00:00" }],
@@ -88,7 +95,14 @@ describe("a request that's skipped", () => {
     ["hours_differ", { duration: hours(3.99) }],
     ["hours_differ", { duration: hours(4.01) }],
   ])("%s: %j", (reason, changes) => {
-    expect(check(changes)).toEqual({ outcome: "skip", reason });
+    expect(check(changes)).toMatchObject({ outcome: "hold", hold: { reason } });
+  });
+
+  it("carries both figures when the hours differ", () => {
+    expect(check({ duration: hours(3.996666) })).toMatchObject({ outcome: "ok" });
+    expect(check({ duration: hours(7.6000001) })).toMatchObject({
+      hold: { figures: { date: "2027-01-20", clockHours: 4, connecteamHours: 7.6 } },
+    });
   });
 
   // Melbourne: 02:00 becomes 03:00 on 4 October 2026, and 03:00 becomes 02:00 on 4 April 2027.
@@ -98,9 +112,9 @@ describe("a request that's skipped", () => {
     ["goes over the change back", "2027-04-04", "01:00:00", "05:00:00"],
     ["starts at a time that happens twice", "2027-04-04", "02:30:00", "06:30:00"],
   ])("clock_change: it %s", (_, date, startTime, endTime) => {
-    expect(check({ startDate: date, endDate: date, startTime, endTime })).toEqual({
-      outcome: "skip",
-      reason: "clock_change",
+    expect(check({ startDate: date, endDate: date, startTime, endTime })).toMatchObject({
+      outcome: "hold",
+      hold: { reason: "clock_change" },
     });
   });
 });

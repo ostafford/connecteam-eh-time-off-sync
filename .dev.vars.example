@@ -19,9 +19,9 @@ PAYROLL_ID_SOURCE=
 #   off                  nothing. The poll still logs how many requests could be sent.
 #   only:<request IDs>   just these Connecteam requests, separated by commas and
 #                        no spaces.
-# There's no value for "everything" yet, on purpose: nothing checks the balance,
-# overlaps, end dates, the part-day limit or leave from before go-live until
-# those checks are built.
+# There's no value for "everything" yet, on purpose: nothing stops leave from
+# before go-live being sent until that's built. Leave named here is still held if
+# it isn't safe to send, and the poll records holds even when this is off.
 SEND_LEAVE=
 
 # This integration's own API keys. The setup checks read Connecteam and EH

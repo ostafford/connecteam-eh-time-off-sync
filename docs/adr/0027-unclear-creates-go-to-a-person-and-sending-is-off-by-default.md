@@ -13,9 +13,9 @@ ADR-0011 says a Claim comes before every create, and that a create is never repe
 
 A **flag** is for a person. The sync never acts on a flagged Claim again. [Flagged leave](../flagged-leave.md) says how to clear one.
 
-**Sending is off unless requests are named.** The setting `SEND_LEAVE` is `off` or `only:<request IDs>`. There's deliberately no value for everything: until #9 and #21, nothing checks the balance, overlaps, end dates, the part-day limit or the Go-live snapshot, so the first poll would send every approved, mapped part-day request in a 360-day window. With `off`, the poll still counts what it could send.
+**Sending is off unless requests are named.** The setting `SEND_LEAVE` is `off` or `only:<request IDs>`. There's deliberately no value for everything: until #21, nothing stops leave from before go-live, so the first poll would send every approved, mapped part-day request in a 360-day window that isn't held. Since #9, leave that's named must also pass every safety check (ADR-0028). With `off`, the poll still checks everything, records what's held, and counts what it could send.
 
-**A run that can't be sure stops and judges nobody**: any list that can't be read in full, matching that comes back `unusable`, or a bad mapping, Payroll ID setting or `SEND_LEAVE`. Recovery is queued before any of those, because it needs none of them.
+**A run that can't be sure stops and judges nobody**: any list of requests or people that can't be read in full, matching that comes back `unusable`, or a bad mapping, Payroll ID setting or `SEND_LEAVE`. Recovery is queued before any of those, because it needs none of them. A failed read during the safety checks is narrower: ADR-0028 says who isn't judged.
 
 Rejected:
 
@@ -25,9 +25,9 @@ Rejected:
 
 ## Consequences
 
-- **The poll reads both lists of people only when an unclaimed request passes every other check.** One that stays Unmatched, or isn't switched on, does that on every poll. The worst case is in ADR-0025 and ADR-0026.
-- **Skipped requests are a record for people, never an input.** Each poll decides again from fresh data, so fixing the cause is enough. The time a reason was first seen only moves when the reason changes, so #7 can alert once per request and reason.
-- **#9 and #21 replace `SEND_LEAVE`.** Until then, no client goes live.
+- **The poll reads both lists of people only when an unclaimed request is leave the sync handles.** One that stays Unmatched, or isn't switched on, does that on every poll. The worst case is in ADR-0025 and ADR-0026.
+- **Skipped requests, like Held leave, are a record for people, never an input.** Each poll decides again from fresh data, so fixing the cause is enough. The time a reason was first seen only moves when the reason changes, so #7 can alert once per request and reason.
+- **#21 replaces `SEND_LEAVE`.** Until then, no client goes live. #9's checks are built, and work with it.
 - **Logs name requests, not people.** The CT User ID can be the Payroll ID (ADR-0002), so it's left out too. Workers traces are off for the same reason: they record calls with their URLs, which hold it. That was read in Cloudflare's docs 2026-12-25, not seen in a real trace.
-- **Losing the D1 database loses every Claim.** The sync would then create leave again for any request it may send, because it doesn't look in EH for the marker before a first create (seen in demo test C6, 2026-12-25). Until it does, set `SEND_LEAVE` to `off` before replacing or resetting the database, and only name requests you've checked aren't in EH.
+- **Losing the D1 database loses every Claim.** Demo test C6 (2026-12-25) showed the sync would then create leave again. Since #9 it looks for the EH marker first, and holds any request whose leave is already in EH (ADR-0028). That fails if someone removed the marker and the leave was declined or moved to other dates. So still set `SEND_LEAVE` to `off` before replacing or resetting the database. [Flagged leave](../flagged-leave.md) says how to put a lost Claim back.
 - **A job that dies between its Claim and its call ends as `not_found`**, although nothing was sent. We accept that: a person looks, and nobody is paid twice.

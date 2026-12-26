@@ -4,10 +4,15 @@ export function ehMarker(requestId: string, round: number): string {
 }
 
 /**
- * Whether these notes hold this exact marker. Anyone may have written around it,
- * but `CT:x#1` isn't in `CT:x#10`.
+ * The Rounds of this request whose exact marker is in these notes. Anyone may
+ * have written around it, but `CT:x#1` isn't in `CT:x#10`.
  */
+export function markedRounds(notes: string | null, requestId: string): number[] {
+  const markers = [...(notes ?? "").matchAll(/(?<![\w-])CT:([\w-]+)#(\d+)(?![\w-])/g)];
+  return markers.filter(([, id]) => id === requestId).map(([, , round]) => Number(round));
+}
+
+/** Whether these notes hold this exact marker. */
 export function hasEhMarker(notes: string | null, requestId: string, round: number): boolean {
-  const markers: string[] = (notes ?? "").match(/(?<![\w-])CT:[\w-]+#\d+(?![\w-])/g) ?? [];
-  return markers.includes(ehMarker(requestId, round));
+  return markedRounds(notes, requestId).includes(round);
 }

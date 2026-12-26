@@ -19,13 +19,16 @@ export interface LeaveToSend {
   hours: number;
 }
 
-/** Why an approved request can't be sent, from the request alone. */
-export type RequestProblem =
+/** Why an approved request isn't leave the sync sends, from the request alone. */
+export type NotSynced =
   /** Unmapped leave. */
   | "unmapped"
   /** Not synced until #14. */
   | "all_day"
-  | "more_than_one_date"
+  | "more_than_one_date";
+
+/** Why the Hours check can't pass, from the request alone: a person must fix it. */
+export type HoursProblem =
   | "no_times"
   | "end_not_after_start"
   | "no_timezone"
@@ -36,11 +39,18 @@ export type RequestProblem =
   /** It failed the Hours check. */
   | "hours_differ";
 
+/** The hours, dates and IDs behind a hold, for the person who fixes it. */
+export type Figures = Record<string, unknown>;
+
 export type RequestCheck =
   /** It isn't approved. */
   | { outcome: "ignore" }
-  | { outcome: "skip"; reason: RequestProblem }
+  | { outcome: "skip"; reason: NotSynced }
+  | { outcome: "hold"; hold: { reason: HoursProblem; figures: Figures } }
   | { outcome: "ok"; leave: LeaveToSend };
+
+/** Later Rounds come with #11. */
+export const FIRST_ROUND = 1;
 
 const MINUTE_MS = 60_000;
 const DAY_MS = 24 * 60 * MINUTE_MS;
@@ -48,11 +58,15 @@ const DAY_MS = 24 * 60 * MINUTE_MS;
 /**
  * Checks one Leave request without looking anything up. Only approved part-day
  * leave on one date passes, when its times and Connecteam's own hours agree
- * (ADR-0004). Anything unclear is skipped.
+ * (ADR-0004). Leave the sync doesn't handle is skipped; anything unclear is held.
  */
 export function checkRequest(request: LeaveRequest, mapping: LeaveTypePair[]): RequestCheck {
   if (request.status !== "approved") return { outcome: "ignore" };
-  const skip = (reason: RequestProblem): RequestCheck => ({ outcome: "skip", reason });
+  const skip = (reason: NotSynced): RequestCheck => ({ outcome: "skip", reason });
+  const hold = (reason: HoursProblem, figures: Figures = {}): RequestCheck => ({
+    outcome: "hold",
+    hold: { reason, figures: { date: request.startDate, ...figures } },
+  });
 
   const pair = mapping.find(({ policyTypeId }) => policyTypeId === request.policyTypeId);
   if (!pair) return skip("unmapped");
@@ -63,25 +77,29 @@ export function checkRequest(request: LeaveRequest, mapping: LeaveTypePair[]): R
   const start = clockTime(startDate, startTime);
   const end = clockTime(endDate, endTime);
   if (startTime === null || endTime === null || start === null || end === null)
-    return skip("no_times");
-  if (end <= start) return skip("end_not_after_start");
+    return hold("no_times");
+  if (end <= start) return hold("end_not_after_start");
 
-  if (timezone === null || !isTimezone(timezone)) return skip("no_timezone");
+  if (timezone === null || !isTimezone(timezone)) return hold("no_timezone");
   const offset = onlyOffset(start, timezone);
-  if (offset === null || offset !== onlyOffset(end, timezone)) return skip("clock_change");
+  if (offset === null || offset !== onlyOffset(end, timezone)) return hold("clock_change");
 
-  if (!duration) return skip("no_hours");
-  if (duration.units !== "hours") return skip("duration_not_in_hours");
+  if (!duration) return hold("no_hours");
+  if (duration.units !== "hours") return hold("duration_not_in_hours", { unit: duration.units });
   // Whole hundredths of an hour, so 3.3333 and 3.33 agree and nothing is lost to binary fractions.
   const hundredths = Math.round((end - start) / 36_000);
-  if (hundredths !== Math.round(duration.amount * 100)) return skip("hours_differ");
-  if (hundredths <= 0) return skip("no_hours");
+  if (hundredths !== Math.round(duration.amount * 100))
+    return hold("hours_differ", {
+      clockHours: hundredths / 100,
+      connecteamHours: Math.round(duration.amount * 100) / 100,
+    });
+  if (hundredths <= 0) return hold("no_hours");
 
   return {
     outcome: "ok",
     leave: {
       requestId: request.id,
-      round: 1, // Later Rounds come with #11.
+      round: FIRST_ROUND,
       connecteamUserId: request.userId,
       policyTypeId: pair.policyTypeId,
       leaveCategoryId: pair.leaveCategoryId,

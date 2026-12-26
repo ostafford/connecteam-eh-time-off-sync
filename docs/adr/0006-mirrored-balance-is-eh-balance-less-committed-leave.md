@@ -2,7 +2,7 @@
 
 The number written to Connecteam is EH's Leave balance minus Committed leave:
 - minus approved EH leave records not yet applied to a pay run, `Σ(totalHours − hoursApplied)`, whoever entered them
-- minus leave applied to pay runs that aren't finalised yet (added 2026-12-23): the `LeaveRequest` lines in `GET /payrun/{payRunId}/leaveaccrued?includeLeaveTaken=true` for each pay run with `isFinalised: false`
+- minus leave applied to pay runs that aren't finalised yet (added 2026-12-23): the `LeaveRequest` and `LeaveTaken` lines in `GET /payrun/{payRunId}/leaveaccrued?includeLeaveTaken=true` for each pay run with `isFinalised: false`. `LeaveTaken` lines, for leave typed straight into a pay run, were added 2026-12-26 from EH's API description. UNVERIFIED: that such leave never gets both kinds of line. If it does, it counts twice, which holds leave and never overpays it
 - minus approved Connecteam leave not yet in EH (Held leave or in flight)
 
 We chose this because Connecteam deducts leave when it's approved and its balance update overwrites the value ([docs](https://developer.connecteam.com/docs/time-off-policies-balances)), while EH pays leave later in a pay run. Pushing EH's raw balance would put approved-but-unpaid hours back in Connecteam, so they could be booked twice.

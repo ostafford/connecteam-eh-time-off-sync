@@ -25,7 +25,7 @@ Assumes 6 requests per employee in the poll window at 100 a page, 288 polls a da
 | 200 | 3,456 | 1,212 | about 4,700 |
 | 500 | 8,640 | 3,030 | about 11,700 |
 
-Matching (#8) adds to the poll only when a request needs it: for 500 employees, two more calls a poll at worst, about 600 a day, which makes the total about 12,300. A create job makes about 3 calls.
+Matching (#8) adds to the poll only when a request needs it: for 500 employees, two more calls a poll at worst, about 600 a day, which makes the total about 12,300. A create job makes about 3 calls. While any leave is held, every poll needs matching, so expect the worst case (#9). A create job makes its 3 or so calls again for each further request it sends. Held leave gets no job of its own: at 3 calls each, 100 people on hold would use about 86,000 a day (ADR-0028).
 
 All fit Enterprise. Expert (100 a minute, 10,000 a day) suits up to about 300 employees. The Small Business Plan (100 a day) can't run the poll at all.
 
