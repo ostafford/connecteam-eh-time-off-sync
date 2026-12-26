@@ -61,10 +61,16 @@ Facts the design rests on that the docs don't settle. Each one must be proven in
   - **Finding:** an earlier rerun started with an empty database, because the test harness hadn't saved it. The sync saw the request as new and queued it again; the harness blocked any write. So a lost database means leave is sent twice (ADR-0027).
   - *Not tested:* a real deploy, real keys, the remote migration, and Cloudflare's own cron and queues. The proxy added the keys, and a small Node script passed the Worker's calls on.
   - **Cleanup:** the EH record was declined → `Rejected`. An admin declined the Connecteam request → `denied`, no `duration`, balance 4.67 → 8 h. The sync, run again, sent nothing for it (declines come with #11). **Left behind:** the `Rejected` record, the `denied` request, and the `[research] #5` policy type (kept for later tickets) with the user's 8 h balance.
-- [ ] **C7 (ADR-0028)** Unsafe leave is held, then released when its cause is fixed, by the real Worker code in the local Workers runtime.
-  - **Dry run, tested 2026-12-26 (read-only):** 15 requests read; 0 to send, 0 held, 3 skipped as Unmapped, no writes. No approved part-day request on a mapped type existed yet.
-  - **Read-only findings, tested 2026-12-26:** EH's estimate for the demo user is 7.6 h on ordinary weekdays, and 0 on Tuesday 26 January 2027 (a public holiday) and on a Saturday. `leavebalances` leaves out the two categories whose balance is untracked. There are no pay runs.
-  - *Not tested:* a hold for too little balance, a hold for a public holiday, a release that makes exactly one record, and a rerun after it.
+- [x] **C7 (ADR-0028)** Unsafe leave is held, then released when its cause is fixed, by the real Worker code in the local Workers runtime.
+  - **Setup:** the C6 demo user, with 0 h of Annual Leave in EH, and two approved requests on `[research] #5`: 2027-01-27 09:00–12:00, and 2027-01-26 (a public holiday) 09:00–11:00.
+  - **Dry run, tested 2026-12-26 (read-only, sending off):** 17 requests read; 0 to send, 2 held, 3 skipped as Unmapped, no writes.
+  - **Held, tested:** the 27th for `over_balance` (3 h asked, 0 h left). The 26th for `no_day_hours` (EH gives 0) and `over_balance` (2 h asked, 0 h left). With both switched on, still no job and no writes, and `since` didn't move.
+  - **Released, tested:** `POST /employee/{id}/openingbalances` with only Annual Leave set `accruedAmount` from 0 to 8 h, and changed no other opening balance. The next poll cleared both balance holds and queued one job, which made exactly one create. Read back from EH: `Approved`, `totalHours 3`, `hoursApplied 0`, 2027-01-27 only, the mapped category, the exact marker. The 26th stayed held for `no_day_hours` alone. `released_leave` had one row.
+  - **Run again, tested:** two polls and two forced jobs on the same database made no writes, and `released_leave` still had one row.
+  - **Lost database, tested:** with an empty database, a poll and two forced jobs held the 27th as `already_in_eh` and made no writes. In C6 the sync would have sent it again.
+  - **Read-only findings:** `leavebalances` leaves out the two categories whose balance is untracked. There are no pay runs.
+  - *Not tested:* leave in a draft pay run, overlap with leave an admin entered, an end date, a real deploy, the remote migration, and Cloudflare's own cron and queues. Tests with made-up data cover the first three.
+  - **Cleanup:** not done yet.
 
 ## EH Payroll (test business)
 
