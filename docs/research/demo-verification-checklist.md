@@ -70,7 +70,7 @@ Facts the design rests on that the docs don't settle. Each one must be proven in
   - **Lost database, tested:** with an empty database, a poll and two forced jobs held the 27th as `already_in_eh` and made no writes. In C6 the sync would have sent it again.
   - **Read-only findings:** `leavebalances` leaves out the two categories whose balance is untracked. There are no pay runs.
   - *Not tested:* leave in a draft pay run, overlap with leave an admin entered, an end date, a real deploy, the remote migration, and Cloudflare's own cron and queues. Tests with made-up data cover the first three.
-  - **Cleanup:** not done yet.
+  - **Cleanup, tested:** the EH record was declined → `Rejected`. The same opening balance call with 0 took `accruedAmount` from 8 back to 0 h and changed no other opening balance. The sync, run again, sent nothing: the 27th still has its Claim, and the 26th is held for both reasons again. **Left behind:** that `Rejected` record beside C6's, the two Connecteam requests (approved until an admin declines them), and the `[research] #5` policy type.
 
 ## EH Payroll (test business)
 
