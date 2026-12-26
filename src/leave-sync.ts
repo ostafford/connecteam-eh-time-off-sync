@@ -1,4 +1,4 @@
-import { type Claim, type ClaimFlag, Claims } from "./claims.ts";
+import { type Claim, type ClaimFlag, Claims, RECOVER_AFTER_MINUTES } from "./claims.ts";
 import { callAllowance } from "./connecteam/call-allowance.ts";
 import { ConnecteamClient } from "./connecteam/client.ts";
 import { pollWindow } from "./connecteam/poll-window.ts";
@@ -6,66 +6,101 @@ import { ehCallPace } from "./eh/call-pace.ts";
 import { EhClient } from "./eh/client.ts";
 import { ehMarker, hasEhMarker } from "./eh-marker.ts";
 import { type EmployeeMatch, matchEmployees } from "./employee-matching.ts";
+import {
+  type HeldRequest,
+  type Hold,
+  type HoldReason,
+  type SkippedRequest,
+  type SkipReason,
+  saveFindings,
+} from "./findings.ts";
 import type { EmployeeJob } from "./index.ts";
-import { checkRequest, type LeaveToSend } from "./leave-check.ts";
+import { checkRequest, FIRST_ROUND } from "./leave-check.ts";
+import { type Candidate, checkSafety } from "./leave-safety.ts";
 import { leaveTypeMapping } from "./leave-type-mapping.ts";
 import { payrollIdSource } from "./payroll-id-source.ts";
 import { failureReason, type Result } from "./result.ts";
 import { requestsToSend } from "./send-leave.ts";
-import { type SkippedRequest, type SkipReason, saveSkipped } from "./skipped-requests.ts";
 
-/**
- * How old an unanswered Claim must be before recovery judges it. A create ends
- * within 3 minutes of its Claim, so none is still on its way.
- */
-const RECOVER_AFTER_MINUTES = 10;
 /** The most messages Queues takes at once. */
 const QUEUE_BATCH = 100;
 
-interface Sendable {
-  leave: LeaveToSend;
-  ehEmployeeId: number;
-}
+/**
+ * The most people one poll checks against EH, at 3 calls each: about 2.5 minutes
+ * of the 5 before the next poll (ADR-0026).
+ */
+const PEOPLE_PER_POLL = 200;
+const POLL_MS = 5 * 60_000;
 
 interface Assessment {
   /** Every request read, whatever its status. */
   seen: string[];
   alreadyClaimed: number;
-  canBeSent: Sendable[];
+  /** Nothing wrong so far, in the order to send them. Not checked against EH yet. */
+  candidates: Candidate[];
+  /** Their own hours can't be right, so there's nothing to check against EH. */
+  held: HeldRequest[];
   skipped: SkippedRequest[];
 }
 
 /**
  * The Reconciliation poll: queues a create job for each employee with leave to
- * send or a Claim to recover, and records the requests that can't be sent. It
- * sends nothing to EH itself. Throws, judging nobody, when a list can't be read
- * or a setting is bad (ADR-0027).
+ * send or a Claim to recover, and records the requests that are skipped or held.
+ * It sends nothing to EH itself. Throws, judging nobody, when a list can't be
+ * read or a setting is bad (ADR-0027).
  */
 export async function pollLeave(env: Env): Promise<void> {
   // First, and with nothing but D1: a bad setting mustn't strand a Claim.
   await queueJobs(env, await new Claims(env.DB).usersWithUnanswered(RECOVER_AFTER_MINUTES));
 
+  const readAt = new Date(Date.now()).toISOString();
   const switchedOn = requestsToSend(env.SEND_LEAVE);
-  const { seen, alreadyClaimed, canBeSent, skipped } = await assess(env);
-  await saveSkipped(env.DB, seen, skipped);
+  const { seen, alreadyClaimed, candidates, skipped, held } = await assess(env);
+  // Those that may be sent go first, or one that never will could use up the balance.
+  const isOn = ({ leave }: Candidate) => switchedOn.has(leave.requestId);
+  const inOrder = [...candidates.filter(isOn), ...candidates.filter((one) => !isOn(one))];
+  const checked = someOf(inOrder);
+  const verdicts = await checkSafety(ehClient(env), new Claims(env.DB), checked);
 
-  const toSend = canBeSent.filter(({ leave }) => switchedOn.has(leave.requestId));
+  const safe: Candidate[] = [];
+  const notJudged = inOrder.filter((one) => !checked.includes(one));
+  const whyNot = new Set<string>();
+  for (const candidate of checked) {
+    const { leave } = candidate;
+    const verdict = verdicts.get(leave.requestId);
+    if (verdict?.outcome === "safe") safe.push(candidate);
+    else if (verdict?.outcome === "held") held.push(heldRequest(candidate, verdict.holds));
+    else {
+      notJudged.push(candidate);
+      whyNot.add(verdict?.why ?? "it has no verdict");
+    }
+  }
+  const notJudgedIds = notJudged.map(({ leave }) => leave.requestId);
+  await saveFindings(env.DB, { seen, skipped, held, notJudged: notJudgedIds, readAt });
+
+  const toSend = safe.filter(isOn);
   const users = new Set(toSend.map(({ leave }) => leave.connecteamUserId));
   await queueJobs(env, [...users]);
+  if (whyNot.size > 0)
+    log("warn", "Some leave couldn't be checked, so its holds are unchanged", { why: [...whyNot] });
   log("log", "Reconciliation poll", {
     requests: seen.length,
     alreadyClaimed,
-    canBeSent: canBeSent.length,
+    canBeSent: safe.length,
     switchedOn: toSend.length,
     jobsQueued: users.size,
+    held: held.length,
+    heldFor: countBy(held.flatMap(({ holds }) => holds.map(({ reason }) => reason))),
     skipped: countBy(skipped.map(({ reason }) => reason)),
+    notJudged: notJudged.length,
+    leftForLater: inOrder.length - checked.length,
   });
 }
 
 /**
  * One employee's create job: recovers their unanswered Claims, then sends each
- * request that has no Claim. It reads everything again, because its message may
- * be old (ADR-0024). Run it in the employee's own object.
+ * request that has no Claim and is still safe. It reads everything again, because
+ * its message may be old (ADR-0024). Run it in the employee's own object.
  */
 export async function createLeaveFor(connecteamUserId: number, env: Env): Promise<void> {
   const claims = new Claims(env.DB);
@@ -74,13 +109,57 @@ export async function createLeaveFor(connecteamUserId: number, env: Env): Promis
 
   const switchedOn = requestsToSend(env.SEND_LEAVE);
   if (switchedOn.size === 0) return;
-  const { canBeSent } = await assess(env, connecteamUserId);
-  for (const sendable of canBeSent)
-    if (switchedOn.has(sendable.leave.requestId)) await send(claims, eh, sendable);
+  const { candidates } = await assess(env, connecteamUserId);
+  for (const candidate of candidates)
+    if (switchedOn.has(candidate.leave.requestId)) await sendIfSafe(env, claims, eh, candidate);
+}
+
+/** Checks one request against EH as it is now, after any create before it, then sends it. */
+async function sendIfSafe(env: Env, claims: Claims, eh: EhClient, candidate: Candidate) {
+  const { requestId } = candidate.leave;
+  const readAt = new Date(Date.now()).toISOString();
+  const verdict = (await checkSafety(eh, claims, [candidate])).get(requestId);
+  if (verdict?.outcome !== "safe" && verdict?.outcome !== "held") {
+    log("warn", "Leave not sent this time: it couldn't be checked", {
+      requestId,
+      why: verdict?.why,
+    });
+    return;
+  }
+  const holds = verdict.outcome === "held" ? verdict.holds : [];
+  // Before the Claim, so a hold is never left on leave that was sent.
+  await saveFindings(env.DB, {
+    seen: [requestId],
+    skipped: [],
+    held: holds.length > 0 ? [heldRequest(candidate, holds)] : [],
+    notJudged: [],
+    readAt,
+  });
+  if (holds.length > 0)
+    log("log", "Leave held", { requestId, reasons: holds.map(({ reason }) => reason) });
+  else await send(claims, eh, candidate);
+}
+
+function heldRequest({ leave }: Pick<Candidate, "leave">, holds: Hold[]): HeldRequest {
+  const { requestId, round, connecteamUserId } = leave;
+  return { requestId, round, connecteamUserId, holds };
+}
+
+/**
+ * Everyone's requests, or those of `PEOPLE_PER_POLL` people when there are more.
+ * The turn moves on each poll, so everybody is reached.
+ */
+function someOf(candidates: Candidate[]): Candidate[] {
+  const people = [...new Set(candidates.map(({ employee }) => employee.id))].sort((a, b) => a - b);
+  if (people.length <= PEOPLE_PER_POLL) return candidates;
+  const from = (Math.floor(Date.now() / POLL_MS) * PEOPLE_PER_POLL) % people.length;
+  const chosen = new Set([...people, ...people].slice(from, from + PEOPLE_PER_POLL));
+  return candidates.filter(({ employee }) => chosen.has(employee.id));
 }
 
 /** Creates one EH leave record, unless another run has its Claim. Never add a retry here. */
-async function send(claims: Claims, eh: EhClient, { leave, ehEmployeeId }: Sendable) {
+async function send(claims: Claims, eh: EhClient, { leave, employee }: Candidate) {
+  const ehEmployeeId = employee.id;
   const claim = await claims.take(leave, ehEmployeeId);
   if (!claim) return;
   const result = await eh.createLeave({
@@ -143,7 +222,7 @@ async function flag(claims: Claims, claim: Claim, why: ClaimFlag, ehStatus: numb
 
 /**
  * Reads the Leave requests, one person's or everyone's, and sorts those without
- * a Claim into what can be sent and what can't. Reads the lists of people only
+ * a Claim by what Connecteam and the matching say. Reads the lists of people only
  * when a request needs them.
  */
 async function assess(env: Env, connecteamUserId?: number): Promise<Assessment> {
@@ -169,15 +248,16 @@ async function assess(env: Env, connecteamUserId?: number): Promise<Assessment> 
   const skipped: SkippedRequest[] = [];
   const skip = (requestId: string, connecteamUserId: number, reason: SkipReason) =>
     skipped.push({ requestId, connecteamUserId, reason });
-  const sound: LeaveToSend[] = [];
+  const toMatch = [];
   for (const request of requests.filter(({ id }) => !claimed.has(id))) {
     const check = checkRequest(request, mapping);
-    if (check.outcome === "ok") sound.push(check.leave);
     if (check.outcome === "skip") skip(request.id, request.userId, check.reason);
+    else if (check.outcome !== "ignore") toMatch.push({ request, check });
   }
 
-  const canBeSent: Sendable[] = [];
-  if (sound.length > 0) {
+  const candidates: Candidate[] = [];
+  const held: HeldRequest[] = [];
+  if (toMatch.length > 0) {
     const [users, employees] = await Promise.all([
       connecteam.listUsers(),
       ehClient(env).listEmployees(),
@@ -189,13 +269,20 @@ async function assess(env: Env, connecteamUserId?: number): Promise<Assessment> 
     );
     if (matches.outcome === "unusable")
       throw new Error(`Employees can't be matched: ${matches.reason}`);
-    for (const leave of sound) {
-      const match = matches.people.get(leave.connecteamUserId);
-      if (match?.outcome === "matched") canBeSent.push({ leave, ehEmployeeId: match.employee.id });
-      else skip(leave.requestId, leave.connecteamUserId, whyNotMatched(match));
+    for (const { request, check } of toMatch) {
+      const { id: requestId, userId: connecteamUserId } = request;
+      const match = matches.people.get(connecteamUserId);
+      if (match?.outcome !== "matched") skip(requestId, connecteamUserId, whyNotMatched(match));
+      else if (check.outcome === "ok")
+        candidates.push({ leave: check.leave, employee: match.employee });
+      else held.push({ requestId, round: FIRST_ROUND, connecteamUserId, holds: [check.hold] });
     }
   }
-  return { seen, alreadyClaimed: claimed.size, canBeSent, skipped };
+  // The poll and the job must agree on who comes first when only some fit.
+  const order = ({ leave }: Candidate) =>
+    `${leave.startDate} ${leave.startTime} ${leave.requestId}`;
+  candidates.sort((a, b) => (order(a) < order(b) ? -1 : 1));
+  return { seen, alreadyClaimed: claimed.size, candidates, held, skipped };
 }
 
 function whyNotMatched(
@@ -228,8 +315,8 @@ async function queueJobs(env: Env, connecteamUserIds: number[]): Promise<void> {
   }
 }
 
-function countBy(reasons: SkipReason[]): Partial<Record<SkipReason, number>> {
-  const counts: Partial<Record<SkipReason, number>> = {};
+function countBy<Reason extends SkipReason | HoldReason>(reasons: Reason[]) {
+  const counts: Partial<Record<Reason, number>> = {};
   for (const reason of reasons) counts[reason] = (counts[reason] ?? 0) + 1;
   return counts;
 }

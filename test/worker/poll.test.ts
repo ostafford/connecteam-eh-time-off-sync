@@ -3,8 +3,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { pollLeave } from "../../src/leave-sync.ts";
 import {
   claimOf,
+  ehRecord,
   employee,
   fakeSystems,
+  holdRows,
+  onHold,
   passMinutes,
   REQUEST,
   runCreateJob,
@@ -67,6 +70,12 @@ describe("the Reconciliation poll", () => {
     const ids = Array.from({ length: 101 }, (_, index) => 2001 + index);
     systems.users = ids.map((id) => user(id));
     systems.employees = ids.map((id) => employee(id, String(id)));
+    systems.balances = ids.map((employeeId) => ({
+      employeeId,
+      leaveCategoryId: 701,
+      accruedAmount: 40,
+      unitType: "Hours",
+    }));
     systems.requests = ids.map((id) => another(`request-${id}`, { userId: id }));
     const names = systems.requests.map((request) => request.id);
     expect((await poll(`only:${names.join(",")}`)).batches).toEqual([100, 1]);
@@ -112,7 +121,7 @@ describe("skipped requests", () => {
     systems.requests = [
       another("a", { policyTypeId: "type-other" }),
       another("b", { isAllDay: true }),
-      another("c", { endTime: "13:00:00" }),
+      another("c", { startDate: "2027-01-19" }),
       another("d", { userId: 1002 }),
       another("e", { userId: 1003 }),
       another("f", { userId: 1004 }),
@@ -122,7 +131,7 @@ describe("skipped requests", () => {
     expect(await skipped()).toEqual([
       ["a", "unmapped"],
       ["b", "all_day"],
-      ["c", "hours_differ"],
+      ["c", "more_than_one_date"],
       ["d", "archived"],
       ["e", "no_employee"],
       ["f", "user_not_found"],
@@ -137,9 +146,9 @@ describe("skipped requests", () => {
     passMinutes(5);
     await poll();
     expect(await since()).toBe(first);
-    systems.requests = [another("a", { endTime: "13:00:00" })];
+    systems.requests = [another("a", { policyTypeId: "type-other" })];
     await poll();
-    expect(await skipped()).toEqual([["a", "hours_differ"]]);
+    expect(await skipped()).toEqual([["a", "unmapped"]]);
     expect(await since()).not.toBe(first);
   });
 
@@ -158,6 +167,182 @@ describe("skipped requests", () => {
     systems.requests = [another("a", { status: "denied" })];
     await poll();
     expect(await skipped()).toEqual([["b", "all_day"]]);
+  });
+});
+
+describe("held leave", () => {
+  const balance = (accruedAmount: number) => {
+    for (const one of systems.balances) one.accruedAmount = accruedAmount;
+  };
+  const hoursDiffer = { endTime: "13:00:00" };
+
+  it("isn't queued, and is recorded with every reason and its figures", async () => {
+    balance(0);
+    systems.dayHours = () => 0;
+    const { queued, summary } = await poll();
+    expect(queued).toEqual([]);
+    expect(summary).toMatchObject({
+      canBeSent: 0,
+      held: 1,
+      heldFor: { no_day_hours: 1, over_balance: 1 },
+    });
+    expect((await holdRows()).map(({ reason, figures }) => [reason, figures])).toEqual([
+      ["no_day_hours", { date: "2027-01-20", dayHours: 0 }],
+      ["over_balance", expect.objectContaining({ requested: 3.33, left: 0 })],
+    ]);
+  });
+
+  it("is recorded whether or not it's switched on", async () => {
+    balance(0);
+    await poll("off");
+    expect(await onHold()).toEqual(["request-1 over_balance"]);
+  });
+
+  it("includes a failed Hours check, but only for someone the sync covers", async () => {
+    systems.users = [user(1001), user(1002, true)];
+    systems.requests = [another("a", hoursDiffer), another("b", { ...hoursDiffer, userId: 1002 })];
+    await poll();
+    expect(await onHold()).toEqual(["a hours_differ"]);
+    expect(await skipped()).toEqual([["b", "archived"]]);
+  });
+
+  it("is queued by the next poll once its cause is fixed, and only then", async () => {
+    balance(0);
+    expect((await poll()).queued).toEqual([]);
+    expect((await poll()).queued).toEqual([]);
+    balance(8);
+    expect((await poll()).queued).toEqual([1001]);
+    expect(await onHold()).toEqual([]);
+  });
+
+  it("is one alert until its reason goes: new figures don't move its time, coming back does", async () => {
+    const row = async () => (await holdRows())[0];
+    balance(0);
+    await poll();
+    const first = await row();
+    passMinutes(5);
+    balance(2);
+    await poll();
+    expect(await row()).toMatchObject({ since: first?.since, figures: { left: 2 } });
+    expect((await row())?.checked_at).not.toBe(first?.checked_at);
+    passMinutes(5);
+    balance(8);
+    await poll("off");
+    expect(await row()).toMatchObject({ since: first?.since, cleared_at: expect.any(String) });
+    passMinutes(5);
+    balance(0);
+    await poll();
+    expect((await row())?.since).not.toBe(first?.since);
+    expect(await onHold()).toEqual(["request-1 over_balance"]);
+  });
+
+  it("gets a new reason beside one that stays", async () => {
+    balance(0);
+    await poll();
+    const [first] = await holdRows();
+    passMinutes(5);
+    systems.records = [ehRecord({ totalHours: 1, status: "Pending" })];
+    await poll();
+    const rows = await holdRows();
+    expect(rows.map(({ reason }) => reason)).toEqual(["over_balance", "overlaps"]);
+    expect(rows[0]?.since).toBe(first?.since);
+    expect(rows[1]?.since).not.toBe(first?.since);
+  });
+
+  it.each(["denied", "pending"])("is cleared when the request becomes %s", async (status) => {
+    balance(0);
+    await poll();
+    systems.requests = [{ ...REQUEST, status, duration: null }];
+    await poll();
+    expect(await onHold()).toEqual([]);
+  });
+
+  it("is checked again on its new details when it's edited", async () => {
+    balance(3);
+    await poll();
+    const duration = { units: "hours", amount: 2 };
+    systems.requests = [{ ...REQUEST, endTime: "11:00:00", duration }];
+    expect((await poll()).queued).toEqual([1001]);
+    systems.requests = [{ ...REQUEST, isAllDay: true }];
+    balance(0);
+    await poll();
+    expect(await onHold()).toEqual([]);
+    expect(await skipped()).toEqual([["request-1", "all_day"]]);
+  });
+
+  it("stays when the request is out of the poll's dates", async () => {
+    balance(0);
+    await poll();
+    systems.requests = [];
+    await poll();
+    expect(await onHold()).toEqual(["request-1 over_balance"]);
+  });
+
+  it.each(["leaverequest", "estimate", "payrun", "leavebalances"])(
+    "neither clears nor changes when %s can't be read",
+    async (call) => {
+      balance(0);
+      await poll();
+      const before = await holdRows();
+      balance(40);
+      systems.broken = [`GET ${call}`];
+      const { queued, summary } = await poll();
+      expect(queued).toEqual([]);
+      expect(summary).toMatchObject({ canBeSent: 0, notJudged: 1 });
+      expect(await holdRows()).toEqual(before);
+    },
+  );
+
+  it("isn't put on leave that a job sent while the poll was reading", async () => {
+    balance(3.33);
+    systems.before = async (call) => {
+      if (call !== "GET payrun") return; // The poll has read the Claims by now.
+      systems.before = async () => {};
+      await runCreateJob();
+      balance(0);
+    };
+    await poll();
+    expect(systems.creates).toHaveLength(1);
+    expect(await holdRows()).toEqual([]);
+  });
+
+  it("isn't changed by a slow poll that finishes after a newer one", async () => {
+    balance(0);
+    await poll("off");
+    systems.before = async (call) => {
+      if (call !== "GET leavebalances") return;
+      systems.before = async () => {};
+      passMinutes(5);
+      balance(8);
+      await poll("off");
+      balance(0);
+    };
+    await poll("off");
+    expect(await onHold()).toEqual([]);
+  });
+
+  it("gives the balance to leave that's switched on first", async () => {
+    balance(4);
+    systems.requests = [
+      REQUEST,
+      another("request-2", { startDate: "2027-01-21", endDate: "2027-01-21" }),
+    ];
+    expect((await poll("only:request-2")).queued).toEqual([1001]);
+    expect(await onHold()).toEqual(["request-1 over_balance"]);
+  });
+
+  it("is checked for 200 people a poll, and everyone within a few", async () => {
+    const ids = Array.from({ length: 450 }, (_, index) => 2001 + index);
+    systems.users = ids.map((id) => user(id));
+    systems.employees = ids.map((id) => employee(id, String(id)));
+    systems.balances = [];
+    systems.requests = ids.map((id) => another(`request-${id}`, { userId: id }));
+    expect((await poll()).summary).toMatchObject({ held: 200, notJudged: 250, leftForLater: 250 });
+    passMinutes(5);
+    await poll();
+    passMinutes(5);
+    await poll();
+    expect(await onHold()).toHaveLength(450);
   });
 });
 

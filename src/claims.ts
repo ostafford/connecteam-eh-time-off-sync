@@ -2,7 +2,12 @@ import { withTimeout } from "./http.ts";
 import type { LeaveToSend } from "./leave-check.ts";
 
 /** How long D1 has to answer: a job that never settles blocks its employee's line. */
-const D1_MS = 10_000;
+export const D1_MS = 10_000;
+/**
+ * How old an unanswered Claim must be before recovery judges it. A create ends
+ * within 3 minutes of its Claim, so none is still on its way.
+ */
+export const RECOVER_AFTER_MINUTES = 10;
 
 /** Why a person must look at a Claim. The sync never acts on it again by itself. */
 export type ClaimFlag =
@@ -23,6 +28,19 @@ export interface Claim {
   round: number;
   ehEmployeeId: number;
   claimedAt: string;
+}
+
+/** What the safety checks need to know of a Claim: whose record it is, and when that leave is. */
+export interface SentLeave {
+  requestId: string;
+  ehEmployeeId: number;
+  /** Null, with no flag either, while the create's outcome is unknown. */
+  ehRecordId: number | null;
+  flag: string | null;
+  claimedAt: string;
+  startTime: string;
+  endTime: string;
+  timezone: string;
 }
 
 /**
@@ -96,6 +114,16 @@ export class Claims {
   /** Whether any Claim has this EH leave record. */
   async hasRecord(ehRecordId: number): Promise<boolean> {
     return (await this.#run("SELECT 1 FROM claims WHERE eh_record_id = ?", ehRecordId)).length > 0;
+  }
+
+  /** Every Claim, of any age, for leave sent to these EH employees. */
+  async sentTo(ehEmployeeIds: number[]): Promise<SentLeave[]> {
+    return this.#run<SentLeave>(
+      `SELECT request_id AS requestId, eh_employee_id AS ehEmployeeId, eh_record_id AS ehRecordId,
+         flag, claimed_at AS claimedAt, start_time AS startTime, end_time AS endTime, timezone
+       FROM claims WHERE eh_employee_id IN (SELECT value FROM json_each(?))`,
+      JSON.stringify(ehEmployeeIds),
+    );
   }
 
   /** Which of these requests have a Claim, for any Round. */

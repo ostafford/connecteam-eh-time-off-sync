@@ -8,7 +8,7 @@ The choice is made at setup. Connecteam's chat API is available only on the Comm
 
 ## Consequences
 
-- Each alert is sent once per item and reason, and marked sent only after its send reports success. A failed send is retried or escalated, never assumed delivered (playbook: "A send reports failure in its return value"). A weekly summary lists open items: Held leave, Unmatched employees, Pay correction alerts not yet resolved.
+- Each alert is sent once per item and reason (for Held leave, once each time the reason appears: ADR-0028), and marked sent only after its send reports success. A failed send is retried or escalated, never assumed delivered (playbook: "A send reports failure in its return value"). A weekly summary lists open items: Held leave, Unmatched employees, Pay correction alerts not yet resolved.
 - Retries by kind of call:
   - **Reads, and Connecteam balance writes** (which overwrite): retried with backoff, then a System alert.
   - **EH creates:** never retried (ADR-0011).

@@ -48,23 +48,29 @@ An approved Leave request whose Connecteam policy type has no Leave type mapping
 _Avoid_: unknown leave type
 
 **Skipped request**:
-An approved Leave request that a poll found it can't send, with the current reason: it's Unmapped leave, its person is archived or an Unmatched employee, or something about the request itself, such as a failed Hours check. It's a record for people. Every poll decides again from fresh data. Once holds are built, the reasons a person has to resolve become Held leave.
-_Avoid_: rejected request, failed request
+An approved Leave request that isn't leave the sync sends, with the current reason: it's Unmapped leave, it's a kind of leave the sync doesn't handle yet, or its person is archived or an Unmatched employee. It's a record for people. Every poll decides again from fresh data. Never both this and Held leave.
+_Avoid_: rejected request, failed request, Held leave (that's leave the sync would send)
 
 **Hours check**:
 The comparison made before an EH leave record is created: EH's own hours for the request (its estimate for all-day leave, the clock-time span for a partial day) against the hours Connecteam deducted (ADR-0004). They must agree, and a partial day can't be more than EH's estimate for that date.
 _Avoid_: validation, reconciliation (that's a different, later comparison)
 
 **Held leave**:
-An approved Leave request the sync has deliberately not sent to EH, for one of these reasons:
-- its Hours check failed
-- EH gave no hours for it
+An approved Leave request the sync would send but deliberately hasn't, for one or more of these reasons:
+- its Hours check failed, or can't be made because its times or hours are missing or impossible
+- EH gives no hours for that day, or it's more part-day leave than the day has
 - it would take the employee's EH Leave balance below zero, counting approved EH leave not yet paid (ADR-0021), or EH has no balance for that leave type
 - it's dated after the employee's end date in EH (ADR-0018)
 - it overlaps leave already in EH (ADR-0023)
+- a record with its EH marker is already in EH, but it has no Claim
+- it's still unknown whether other leave for the same employee reached EH
 
-The admin is alerted once with the reason and any figures, and fixes the cause: work hours in either system, the EH balance, the clashing EH leave, or the request itself. Every Reconciliation poll re-checks it and sends it once it passes every check. It can't be forced through (ADR-0012). Distinct from eh-payroll-sync's Held employee.
+The admin is alerted once for each reason, with any figures, and fixes the cause: work hours in either system, the EH balance, the clashing EH leave, or the request itself. Every Reconciliation poll re-checks it and sends it once it passes every check. It can't be forced through (ADR-0012). A check that couldn't be made, because EH couldn't be read, neither holds nor releases anything. Distinct from eh-payroll-sync's Held employee.
 _Avoid_: failed leave, stuck request
+
+**Released leave**:
+Leave that was Held and is now in EH. The admin gets one "released" notice. Leave whose hold ended another way, such as a request declined in Connecteam, isn't Released.
+_Avoid_: unheld, approved leave
 
 **Reconciliation poll**:
 The scheduled listing of every Connecteam Leave request (all statuses) in a rolling window, compared with Synced leave to find new approvals, edits and cancellations. It's the path that's guaranteed to see every change. A Connecteam approval webhook only makes it look sooner, for one employee (ADR-0010).
@@ -79,7 +85,7 @@ The sync's record, written before EH is called, that one Round of a Leave reques
 _Avoid_: lock, reservation
 
 **EH marker**:
-The text `CT:<Connecteam request ID>#<Round>` that the sync writes into an EH leave record's notes, so it can find a record whose create response was lost. A safety net, not the main key, because an admin can edit notes.
+The text `CT:<Connecteam request ID>#<Round>` that the sync writes into an EH leave record's notes, so it can find a record whose create response was lost. The sync also looks for it before a first create, in case the Claim was lost (ADR-0028). A safety net, not the main key, because an admin can edit notes.
 _Avoid_: external ID (EH leave requests have none)
 
 **Round**:

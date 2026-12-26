@@ -18,7 +18,7 @@ First look at the employee's leave in EH, whatever the flag. The sync's records 
 | `record_taken` | The only record with the marker belongs to another request | See whose leave that record is. If this leave isn't in EH, take its marker out of that record's notes, then **send it again** |
 | `not_approved` | The record is in EH but isn't approved | Find out why: someone may have declined it on purpose. If it should be paid, approve it in EH, then **save its ID** |
 
-**Send it again.** Only when you've seen that the leave isn't in EH: this lets the sync create it once more, and a second record would be paid too. The next poll sends it if it's still approved in Connecteam, `SEND_LEAVE` names it, and its dates are within 60 days back and 300 ahead.
+**Send it again.** Only when you've seen that the leave isn't in EH: this lets the sync create it once more, and a second record would be paid too. The next poll sends it if it's still approved in Connecteam, it passes every check (ADR-0028), `SEND_LEAVE` names it, and its dates are within 60 days back and 300 ahead.
 
 ```bash
 npx wrangler d1 execute DB --remote --config wrangler.built.jsonc --command "DELETE FROM claims WHERE request_id = '<request ID>' AND round = <round> AND flag IN ('refused', 'not_found', 'record_taken') AND eh_record_id IS NULL"
@@ -29,3 +29,23 @@ npx wrangler d1 execute DB --remote --config wrangler.built.jsonc --command "DEL
 ```bash
 npx wrangler d1 execute DB --remote --config wrangler.built.jsonc --command "UPDATE claims SET eh_record_id = <EH leave record ID>, flag = NULL, flagged_at = NULL WHERE request_id = '<request ID>' AND round = <round> AND flag IS NOT NULL"
 ```
+
+## Held as already in EH
+
+Held leave normally needs no commands: fix the cause and the next poll sends it. `already_in_eh` is the exception. It means EH has a record with this request's marker, but the sync has no Claim for it, usually because the database was lost or replaced. List them, with the EH leave record IDs:
+
+```bash
+npx wrangler d1 execute DB --remote --config wrangler.built.jsonc --command "SELECT request_id, round, connecteam_user_id, figures, since FROM held_leave WHERE reason = 'already_in_eh' AND cleared_at IS NULL"
+```
+
+If many appear at once, don't fix them one by one: set `SEND_LEAVE` to `off` and [restore the database](https://developers.cloudflare.com/d1/reference/time-travel/) to before it was lost.
+
+- **The leave is right in EH.** Put the Claim back, with the details from the EH record and the request. Hours are EH's. After that, the sync leaves it alone.
+- **The leave was declined in EH on purpose.** Decline the request in Connecteam too.
+- **The leave should be sent again.** Only once every record with the marker is `Rejected` or `Cancelled`: take the marker out of their notes. The next poll checks it as new.
+
+```bash
+npx wrangler d1 execute DB --remote --config wrangler.built.jsonc --command "INSERT INTO claims (request_id, round, connecteam_user_id, eh_employee_id, policy_type_id, leave_category_id, start_date, end_date, start_time, end_time, timezone, hours, claimed_at, eh_record_id) VALUES ('<request ID>', <round>, <CT User ID>, <EH employee ID>, '<policy type ID>', <leave category ID>, '<YYYY-MM-DD>', '<YYYY-MM-DD>', '<HH:MM:SS>', '<HH:MM:SS>', '<time zone>', <hours>, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'), <EH leave record ID>)"
+```
+
+UNVERIFIED: whether EH lets anyone change the notes of a declined record.

@@ -27,10 +27,10 @@ export function user(userId: number, isArchived = false) {
 
 export function employee(id: number, externalId: string | null) {
   const name = { firstName: "Secret", surname: "Name" };
-  return { id, externalId, ...name, status: "Active", endDate: null };
+  return { id, externalId, ...name, status: "Active", endDate: null as string | null };
 }
 
-interface Record {
+export interface Record {
   id: number;
   employeeId: number;
   leaveCategoryId: number;
@@ -40,6 +40,29 @@ interface Record {
   hoursApplied: number;
   notes: string;
   status: string;
+}
+
+/** Leave applied to a pay run, in hours. */
+interface PayRun {
+  id: number;
+  isFinalised: boolean;
+  leave: { employeeId: number; leaveCategoryId: number; hours: number }[];
+}
+
+/** An EH leave record nobody but a payroll admin made, on REQUEST's date. */
+export function ehRecord(changes: Partial<Record> = {}): Record {
+  return {
+    id: 8001,
+    employeeId: 501,
+    leaveCategoryId: 701,
+    fromDate: "2027-01-20T00:00:00",
+    toDate: "2027-01-20T00:00:00",
+    totalHours: 7.6,
+    hoursApplied: 0,
+    notes: "",
+    status: "Approved",
+    ...changes,
+  };
 }
 
 /** What EH does with a create: save it and answer, or something worse. */
@@ -62,10 +85,21 @@ export async function fakeSystems() {
     employees: [employee(501, "1001"), employee(502, "1002")],
     requests: [REQUEST],
     records: [] as Record[],
+    balances: [501, 502].map((employeeId) => ({
+      employeeId,
+      leaveCategoryId: 701,
+      accruedAmount: 40,
+      unitType: "Hours",
+    })),
+    payRuns: [] as PayRun[],
+    /** EH's hours for one date. */
+    dayHours: (_date: string): number | null => 7.6,
     creates: [] as { employeeId: number; [field: string]: unknown }[],
     calls: [] as string[],
     /** Paths that answer 400, by a part of their name. */
     broken: [] as string[],
+    /** More calls that answer 400, by their path. */
+    failFor: (_path: string) => false,
     onCreate: ((save) => answer(save(), 201)) as OnCreate,
     /** Runs before every answer, to hold calls up. */
     before: async (_call: string) => {},
@@ -77,7 +111,7 @@ export async function fakeSystems() {
     const call = `${method} ${url.pathname.split("/").filter(Boolean).at(-1)}`;
     systems.calls.push(call);
     await systems.before(call);
-    if (systems.broken.some((part) => call.includes(part)))
+    if (systems.broken.some((part) => call.includes(part)) || systems.failFor(url.pathname))
       return answer({ message: "Secret detail" }, 400);
 
     const query = url.searchParams;
@@ -105,6 +139,39 @@ export async function fakeSystems() {
       case "GET leaverequest": {
         const employeeId = Number(url.pathname.split("/").at(-2));
         return ehPage(systems.records.filter((one) => one.employeeId === employeeId));
+      }
+      case "GET leavebalances": {
+        const employeeId = Number(url.pathname.split("/").at(-2));
+        return answer(systems.balances.filter((one) => one.employeeId === employeeId));
+      }
+      case "GET estimate": {
+        const hours = systems.dayHours(query.get("fromDate") ?? "");
+        return answer({ leaveRequired: { hours, details: [] } });
+      }
+      case "GET payrun":
+        return ehPage(
+          systems.payRuns.map(({ id, isFinalised }) => ({
+            id,
+            isFinalised,
+            payPeriodStarting: "2027-01-18T00:00:00",
+            payPeriodEnding: "2027-01-24T00:00:00",
+          })),
+        );
+      case "GET leaveaccrued": {
+        const id = Number(url.pathname.split("/").at(-2));
+        const taken = systems.payRuns.find((one) => one.id === id)?.leave ?? [];
+        const lines = Object.groupBy(taken, (one) => one.employeeId);
+        const leave = Object.fromEntries(
+          Object.entries(lines).map(([employeeId, some]) => [
+            employeeId,
+            some?.map((one) => ({
+              leaveCategoryId: String(one.leaveCategoryId),
+              amount: -one.hours,
+              accrualType: "LeaveRequest",
+            })),
+          ]),
+        );
+        return answer({ payRunId: id, leave });
       }
       case "POST leaverequest": {
         const body = JSON.parse(String(init?.body));
@@ -159,6 +226,33 @@ export function passMinutes(minutes: number): void {
   const at = now();
   const start = performance.now();
   vi.spyOn(Date, "now").mockImplementation(() => at + minutes * 60_000 + performance.now() - start);
+}
+
+/** Every hold recorded, cleared ones included. */
+export async function holdRows() {
+  const { results } = await env.DB.prepare(
+    "SELECT * FROM held_leave ORDER BY request_id, reason",
+  ).all<{
+    request_id: string;
+    reason: string;
+    figures: string;
+    since: string;
+    checked_at: string;
+    cleared_at: string | null;
+  }>();
+  return results.map((row) => ({ ...row, figures: JSON.parse(row.figures) }));
+}
+
+/** What's on hold now, as `request reason`. */
+export async function onHold(): Promise<string[]> {
+  const rows = await holdRows();
+  return rows.filter((row) => !row.cleared_at).map((row) => `${row.request_id} ${row.reason}`);
+}
+
+/** What #7 will send a "released" notice for. */
+export async function released() {
+  const { results } = await env.DB.prepare("SELECT request_id FROM released_leave").all();
+  return results.map((row) => row.request_id);
 }
 
 /** The one Claim with this request ID, or null. */
